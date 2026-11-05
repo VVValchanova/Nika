@@ -13,8 +13,18 @@ export default function App() {
     {tab === "live" && <Live />}
     {tab === "tickets" && <Tickets owner={owner} />}
     {tab === "ai" && <Assistant />}
-    <nav>{[["trip","Пътуване"],["live","На живо"],["tickets","Билети"],["ai","Помощник"]].map(([k,l]) =>
-      <button key={k} className={tab===k?"on":""} onClick={() => setTab(k)}>{l}</button>)}</nav>
+    {tab === "news" && <News />}
+    <nav>
+      {[["trip","Пътуване"],
+      ["live","На живо"],
+      ["tickets","Билети"],
+      ["ai","Помощник"],
+      ["news", "Новини"]].map(([k,l]) =>
+      <button 
+        key={k} 
+        className={tab===k?"on":""} 
+        onClick={() => setTab(k)}>{l}</button>)}
+      </nav>
   </main>);
 }
 
@@ -103,4 +113,24 @@ function Assistant() {
     <input style={{ marginTop: 12 }} value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Enter" && send(q)} placeholder="Напиши въпрос…" aria-label="Въпрос" />
     <button className="btn" onClick={() => send(q)}>Изпрати</button>
   </>);
+}
+
+function News() {
+  return (<>
+    <h1>Новини</h1>
+    <div className="news">
+      {
+        [{title: "Организация на влаковете по време на Евровизия",
+          subtitle: "Прочетете за промяната на разписанията и някои от линиите"
+        },
+      {title: "Тестово заглавие нз какво да напиша честно",
+        subtitle: "На подзаглавието пък още повече"
+      }].map(el => 
+        <div className="article" key={el}>
+          <h2>{el.title}</h2>
+          <h3>{el.subtitle}</h3>
+        </div>
+      )}
+    </div>
+  </>)
 }
