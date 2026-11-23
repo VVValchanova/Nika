@@ -1,0 +1,142 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from threading import Barrier
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from data.database import SessionLocal
+from data.models import TicketUse
+from main import app
+from services import tickets, timetable
+from services.accounts import create_user
+
+CLOCK = datetime(2031, 1, 5, 6, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def clients(monkeypatch):
+    monkeypatch.setenv("DEMO_PAYMENTS", "true")
+    monkeypatch.setenv("SECURE_COOKIES", "false")
+    monkeypatch.setattr(timetable, "now", lambda: CLOCK)
+    monkeypatch.setattr(tickets, "now", lambda: CLOCK)
+    passenger, conductor, admin, stranger = (TestClient(app) for _ in range(4))
+    password = str(uuid4())
+    for role, client in (("passenger", passenger), ("conductor", conductor), ("admin", admin)):
+        email = f"{uuid4()}@example.com"
+        form = {"email": email, "password": password, "name": role}
+        if role == "passenger":
+            assert client.post("/api/auth/register", json=form).status_code == 201
+            assert client.post("/api/auth/register", json=form).status_code == 409
+        else:
+            with SessionLocal() as db:
+                create_user(db, role, email, password, role)
+        assert client.post("/api/auth/login", json={**form, "password": "wrong"}).status_code == 401
+        response = client.post("/api/auth/login", json=form)
+        assert response.status_code == 200 and "HttpOnly" in response.headers["set-cookie"]
+        assert client.get("/api/auth/me").json()["role"] == role
+    return passenger, conductor, admin, stranger
+
+
+def purchase(client, count=1):
+    day = CLOCK.date().isoformat()
+    params = {"a": "София", "b": "Пловдив", "date": day}
+    trips = client.get("/api/trips", params=params).json()
+    chosen = next(trip for trip in trips if trip["id"] == "L1f-08:10")
+    form = {**params, "trip_id": chosen["id"], "klass": 2, "passengers": ["Пътник"] * count,
+            "request_id": str(uuid4())}
+    quoted = client.post("/api/tickets/quote", json=form).json()
+    assert quoted["total"] == round(quoted["unit_price"] * count, 2)
+    response = client.post("/api/tickets", json=form)
+    assert response.status_code == 200, response.text
+    result = response.json()["tickets"]
+    assert len(result) == count
+    assert client.post("/api/tickets", json=form).json()["tickets"] == result
+    assert client.post("/api/tickets", json={**form, "klass": 1}).status_code == 409
+    return result[0], {"code": result[0]["code"], "course": chosen["course"]}
+
+
+def test_purchase_sessions_ownership_and_ticket_states(clients, monkeypatch):
+    passenger, conductor, _, stranger = clients
+    ticket, form = purchase(passenger, 2)
+    assert len(ticket["code"]) >= 24 and ticket["status"] == "valid"
+    assert len(passenger.get("/api/tickets").json()) == 2
+    assert stranger.get("/api/tickets").status_code == 401
+    assert stranger.delete(f'/api/tickets/{form["code"]}').status_code == 404
+    assert passenger.post("/api/inspection/check", json=form).status_code == 403
+    def check(data):
+        return conductor.post("/api/inspection/check", json=data).json()
+
+    assert check(form)["valid"]
+    assert check({**form, "code": "missing"})["reason"] == "Билетът не съществува."
+    assert check({**form, "course": "wrong"})["reason"] == "За друг влак."
+    monkeypatch.setattr(tickets, "now", lambda: CLOCK + timedelta(hours=6))
+    assert check(form)["reason"] == "Изтекъл."
+    monkeypatch.setattr(tickets, "now", lambda: CLOCK)
+    assert conductor.post("/api/inspection/use", json=form).json()["confirmed"]
+    assert check(form)["reason"] == "Вече използван."
+    assert passenger.post("/api/auth/logout").status_code == 204
+    assert passenger.get("/api/auth/me").status_code == 401
+
+
+def test_concurrent_confirmation(clients):
+    passenger, conductor, admin, _ = clients
+    _, form = purchase(passenger)
+    ready = Barrier(2)
+
+    def confirm(client):
+        ready.wait(timeout=10)
+        return client.post("/api/inspection/use", json=form).json()
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(executor.map(confirm, (conductor, admin)))
+    assert sum(item["valid"] for item in results) == 1
+    assert "Вече използван." in [item["reason"] for item in results]
+    with SessionLocal() as db:
+        rows = db.scalars(select(TicketUse).where(TicketUse.ticket_code == form["code"])).all()
+        assert len(rows) == 1 and rows[0].inspector_id and rows[0].used_at
+
+
+def test_timetable_with_transfer_and_legacy_contract(clients):
+    passenger, _, _, _ = clients
+    params = {"a": "Пловдив", "b": "Варна", "date": "2031-01-06"}
+    response = passenger.get("/api/trips", params=params)
+    assert response.status_code == 200
+    assert response.json() and all(trip["transfers"] == 1 for trip in response.json())
+    legacy = passenger.get("/api/trips", params={"a": "София", "b": "Бургас"}).json()
+    assert legacy[0]["id"] == "L1f-05:10"
+    assistant = passenger.post("/api/assistant", json={"text": "Кога има влак от София до Бургас?"})
+    assert "Бургас" in assistant.json()["answer"]
+
+
+def test_reports_and_admin_edits(clients):
+    passenger, _, admin, _ = clients
+    created = passenger.post("/api/reports", json={
+        "category": "Гара", "description": "Описание на проблема с таблото", "station": "София",
+    }).json()
+    reference = created["reference"]
+    path = f"/api/admin/reports/{reference}"
+    assert passenger.patch(path, json={"status": "resolved"}).status_code == 403
+    assert admin.patch(path, json={"status": "resolved"}).status_code == 200
+    assert passenger.get("/api/reports").json()[0]["status"] == "resolved"
+    article = {
+        "title": "Ново съобщение", "category": "Тест", "summary": "Кратко съобщение",
+        "body": "Съдържание", "published": "2026-01-05",
+    }
+    slug = str(uuid4())
+    assert admin.put(f"/api/admin/news/{slug}", json=article).status_code == 200
+    assert passenger.get(f"/api/news/{slug}").json()["title"] == article["title"]
+    line = admin.get("/api/admin/schedules").json()[0]
+    assert admin.put("/api/admin/schedules/" + line["id"], json=line).status_code == 200
+
+
+def test_payment_must_be_enabled(clients, monkeypatch):
+    passenger, _, _, _ = clients
+    monkeypatch.setenv("DEMO_PAYMENTS", "false")
+    response = passenger.post("/api/tickets", json={
+        "a": "София", "b": "Пловдив", "date": "2031-01-05", "trip_id": "L1f-08:10",
+        "passengers": ["Пътник"],
+    })
+    assert response.status_code == 503
