@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, ChevronRight, CircleHelp, MessageSquarePlus, Newspaper, ScanLine, Shield, UserRound } from "lucide-react";
+import { BookOpen, ChevronRight, CircleHelp, Download, MessageSquarePlus, Newspaper, ScanLine, Shield, UserRound } from "lucide-react";
 import { Heading } from "../../components/shared";
 import { useSession } from "../../components/shell";
 
@@ -12,6 +12,7 @@ export default function Page() {
     ["/news", "Новини", Newspaper], ["/info", "Инфо център", CircleHelp],
     ["/guide", "Ръководство", BookOpen], ["/reports", "Сигнали", MessageSquarePlus],
     ["/assistant", "Помощник", CircleHelp],
+    ["/install", "Инсталиране", Download],
     ...(user?.role === "conductor" || user?.role === "admin" ? [["/scanner", "Сканиране", ScanLine] as const] : []),
     ...(user?.role === "admin" ? [["/admin", "Управление", Shield] as const] : []),
   ] as const;
