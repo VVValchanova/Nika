@@ -1,16 +1,31 @@
 {
-    "name":"vlak-plus",
-    "private":true,
-    "scripts":
-    {
-        "dev":"next dev",
-        "build":"next build",
-        "start":"next start"
-        },
-    "dependencies":
-    {
-        "next":"14.2.15",
-        "react":"18.3.1",
-        "react-dom":"18.3.1"
-        }
+    "name": "vlak-plus",
+    "private": true,
+    "scripts": {
+        "dev": "next dev",
+        "build": "next build",
+        "start": "next start",
+        "lint": "eslint .",
+        "typecheck": "tsc --noEmit",
+        "test": "playwright test"
+    },
+    "dependencies": {
+        "@fontsource-variable/manrope": "^5.3.0",
+        "@zxing/browser": "^0.2.1",
+        "lucide-react": "^1.78.0",
+        "motion": "^14.14.0",
+        "next": "^16.4.6",
+        "qrcode.react": "^4.2.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.65.1",
+        "@types/node": "^26.6.6",
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "eslint": "^9.39.5",
+        "eslint-config-next": "^16.4.6",
+        "typescript": "^6.0.3"
     }
+}

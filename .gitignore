@@ -1,5 +1,9 @@
 # Byte-compiled / optimized / DLL files
 __pycache__/
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
 *.py[codz]
 *$py.class
 
@@ -15,6 +19,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!/demoJoneAtanasov/vlak/frontend/lib/
 lib64/
 parts/
 sdist/
