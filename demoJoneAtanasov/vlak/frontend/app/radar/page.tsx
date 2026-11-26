@@ -1,34 +1,36 @@
 "use client";
 
-import { MapPin, TrainFront } from "lucide-react";
-import { useEffect, useState } from "react";
-import { api, message } from "../../lib/api";
+import { MapPin, Radar, TrainFront, TriangleAlert, X } from "lucide-react";
+import "../journeys.css";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useMemo, useState } from "react";
+import { api, localTime, message } from "../../lib/api";
+import type { TrainPosition } from "../../lib/rail-map";
 import type { Line, Station } from "../../lib/types";
+import { RailMap } from "../../components/rail-map";
 import { Heading, Loading, Notice, Status, useResource } from "../../components/shared";
 
-type Train = {
-  id: string; line: string; to: string; lat: number; lon: number; next: string;
-  eta: number; delay: number; speed: number;
-};
-
-function project(lat: number, lon: number) {
-  return [42 + (lon - 23.25) / 4.85 * 610, 34 + (43.97 - lat) / 1.98 * 295];
-}
+const noStations: Station[] = [];
+const noLines: Line[] = [];
+const noRoute: string[] = [];
 
 export default function Page() {
   const stations = useResource<Station[]>("/stations");
   const lines = useResource<Line[]>("/lines");
-  const [trains, setTrains] = useState<Train[]>();
+  const [trains, setTrains] = useState<TrainPosition[]>();
   const [error, setError] = useState("");
   const [line, setLine] = useState("");
   const [number, setNumber] = useState("");
   const [picked, setPicked] = useState("");
+  const [station, setStation] = useState("");
+  const reduce = useReducedMotion();
+
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     async function poll() {
       try {
-        const items = await api<Train[]>("/live");
+        const items = await api<TrainPosition[]>("/live");
         if (active) { setTrains(items); setError(""); }
       } catch (error) {
         if (active) setError(message(error));
@@ -40,59 +42,80 @@ export default function Page() {
     return () => { active = false; clearTimeout(timer); };
   }, []);
 
-  const visible = trains?.filter(train => (!line || train.line === line) &&
-    train.id.toLowerCase().includes(number.trim().toLowerCase())) ?? [];
+  const visible = useMemo(() => trains?.filter(train => (!line || train.line === line) &&
+    train.id.toLowerCase().includes(number.trim().toLowerCase())) ?? [], [trains, line, number]);
   const selected = visible.find(train => train.id === picked);
-  const coordinates = Object.fromEntries(stations.value?.map(station => [station.name, project(station.lat, station.lon)]) ?? []);
+  const track = lines.value?.find(item => item.id === selected?.line);
+  const route = useMemo(() => {
+    if (!track || !selected) return noRoute;
+    return selected.to === track.stops[0] ? [...track.stops].reverse() : track.stops;
+  }, [track, selected]);
+  const shownLines = useMemo(() => lines.value?.filter(item => !line || item.id === line) ?? noLines, [lines.value, line]);
+
+  function select(id: string) {
+    setStation("");
+    setPicked(id);
+  }
+
+  useEffect(() => {
+    if (!picked && !station) return;
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") { setPicked(""); setStation(""); }
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [picked, station]);
 
   return <>
-    <Heading title="Радар на влаковете">Демонстрационни позиции по линиите, обновявани на 15 секунди.</Heading>
-    <section className="panel radar-filters" aria-label="Филтри на радара">
-      <label>Линия<select value={line} onChange={event => { setLine(event.target.value); setPicked(""); }}>
-        <option value="">Всички линии</option>{lines.value?.map(item => <option key={item.id}>{item.id}</option>)}
-      </select></label>
-      <label>Номер на влака<input placeholder="Например L1f" value={number} onChange={event => setNumber(event.target.value)}/></label>
-    </section>
+    <Heading title="Радар на влаковете">Избери влак от картата или от списъка, за да видиш следващата гара.</Heading>
     {(error || stations.error || lines.error) && <Notice>{error || stations.error || lines.error}</Notice>}
-    {!stations.value || !lines.value ? <Loading/> : <div className="radar-grid">
-      <section className="map" aria-label="Схематична карта на влаковете">
-        <div className="map-heading"><MapPin size={19} aria-hidden="true"/> България <Status tone="warning">Демонстрация</Status></div>
-        <div className="map-canvas">
-          <svg viewBox="0 0 700 360" role="img" aria-label="Схема на линиите и гарите">
-            {lines.value.filter(item => !line || item.id === line).map((item, index) =>
-              <polyline key={item.id} points={item.stops.map(name => coordinates[name]?.join(",")).filter(Boolean).join(" ")}
-                fill="none" stroke={["#4ec0be", "#7ca8dd", "#bd9ad6"][index % 3]} strokeWidth="3"/>)}
-            {stations.value.map(station => {
-              const [x,y] = coordinates[station.name];
-              return <g key={station.name}>
-                <circle cx={x} cy={y} r="4" fill="#f1f9ff"/>
-                <text x={x + (x > 560 ? -8 : 8)} y={y + 16} textAnchor={x > 560 ? "end" : "start"}>{station.name}</text>
-              </g>;
-            })}
-          </svg>
-          {visible.map(train => {
-            const [x, y] = project(train.lat, train.lon);
-            return <button key={train.id} className="map-pin" style={{ left: `${x / 7}%`, top: `${y / 3.6}%` }}
-              aria-label={`Влак ${train.id}`} aria-pressed={picked === train.id} onClick={() => setPicked(train.id)}>
-              <TrainFront size={16} aria-hidden="true"/>
-            </button>;
-          })}
-        </div>
+    <div className="radar-layout">
+      <section className="panel map-panel radar-map" aria-label="Карта на влаковете">
+        <header className="map-panel-header">
+          <div className="planner-heading"><Radar size={21} aria-hidden="true"/><h2>Влакове в движение</h2></div>
+          {(!trains || !trains.length || trains.some(train => train.demo)) && <Status tone="warning">Демо</Status>}
+        </header>
+        <RailMap stations={stations.value ?? noStations} lines={shownLines} trains={visible} route={route}
+          selectedTrain={selected?.id} onTrain={select} onStation={name => { setPicked(""); setStation(name); }}/>
       </section>
-      <section className="panel radar-details">
-        <h2>{selected ? `Влак ${selected.id}` : "Влакове в движение"}</h2>
-        {selected && <div className="train-detail">
-          <p>Към {selected.to}</p><p><strong>Следваща гара</strong><br/>{selected.next} · след {selected.eta} мин</p>
-          <p>{selected.lat.toFixed(3)}°, {selected.lon.toFixed(3)}°</p>
-          <Status tone={selected.delay ? "warning" : "good"}>{selected.delay ? `+${selected.delay} мин` : "Навреме"}</Status>
-        </div>}
-        {!trains && !error && <Loading/>}
-        {!!trains && !visible.length && <p>Няма влакове по избраните филтри.</p>}
-        <div className="train-list">{visible.map(train => <button type="button" key={train.id}
-          aria-pressed={picked === train.id} className="secondary" onClick={() => setPicked(train.id)}>
-          <TrainFront size={17} aria-hidden="true"/>{train.id} · {train.to}
-        </button>)}</div>
-      </section>
-    </div>}
+      <aside className="radar-side">
+        <section className="panel radar-filters" aria-label="Филтри на радара">
+          <label>Линия<select aria-label="Линия" value={line} onChange={event => { setLine(event.target.value); setPicked(""); }}>
+            <option value="">Всички линии</option>{lines.value?.map(item => <option key={item.id}>{item.id}</option>)}
+          </select></label>
+          <label>Номер на влака<input placeholder="Например L1f" value={number} onChange={event => setNumber(event.target.value)}/></label>
+        </section>
+        <AnimatePresence initial={false}>
+          {(selected || station) && <motion.section key={selected?.id || station} className="panel train-sheet"
+            initial={reduce ? false : { opacity: .5, y: 24 }} animate={{ opacity: 1, y: 0 }}
+            exit={reduce ? { opacity: 1 } : { opacity: 0, y: 24 }} transition={{ duration: reduce ? 0 : .26 }}
+            aria-label="Подробности за избора">
+            <header><div className="planner-heading"><MapPin size={18} aria-hidden="true"/><h2>{selected ? `Влак ${selected.id}` : station}</h2></div>
+              <button className="secondary map-tool" type="button" aria-label="Затвори подробностите"
+                onClick={() => { setPicked(""); setStation(""); }}><X size={18} aria-hidden="true"/></button>
+            </header>
+            {selected ? <div className="train-detail">
+              {route.length > 1 && <p className="train-route">{route[0]} → {route.at(-1)}</p>}
+              <p><strong>Следваща гара</strong><br/>{selected.next} · след {selected.eta} мин</p>
+              <div className="result-meta">
+                <Status tone={selected.delay ? "warning" : "good"}>{selected.delay > 0 && <TriangleAlert size={14} aria-hidden="true"/>}
+                  {selected.delay ? `+${selected.delay} мин` : "Навреме"}</Status>
+                {selected.demo ? <Status>Демо</Status> : selected.updated_at && <span>Обновено {localTime(selected.updated_at)}</span>}
+              </div>
+            </div> : <p>Линии {lines.value?.filter(item => item.stops.includes(station)).map(item => item.id).join(", ") || "—"}</p>}
+          </motion.section>}
+        </AnimatePresence>
+        <section className="panel train-list-panel">
+          <h2>Намерени влакове</h2>
+          {!trains && !error && <Loading/>}
+          {!!trains && !visible.length && <p>Няма влакове по избраните филтри.</p>}
+          <div className="train-list">{visible.map(train => <button type="button" key={train.id}
+            aria-pressed={picked === train.id} className="secondary" onClick={() => select(train.id)}>
+            <TrainFront size={17} aria-hidden="true"/><span>{train.id} <small>към {train.to}</small></span>
+            {train.delay > 0 && <span className="delay">+ {train.delay} мин</span>}
+          </button>)}</div>
+        </section>
+      </aside>
+    </div>
   </>;
 }

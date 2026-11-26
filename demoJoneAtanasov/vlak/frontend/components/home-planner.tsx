@@ -31,11 +31,6 @@ export function HomePlanner() {
   ), [selected, draft.from, draft.to]);
 
   function choose(name: string) {
-    const other = active === "from" ? "to" : "from";
-    if (draft[other] === name) {
-      setActive(other);
-      return;
-    }
     setDraft(value => ({ ...value, [active]: name }));
     if (active === "from") setActive("to");
   }
