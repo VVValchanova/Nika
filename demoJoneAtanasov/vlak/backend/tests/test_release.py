@@ -16,6 +16,14 @@ from services.accounts import create_user
 CLOCK = datetime(2031, 1, 5, 6, 0, tzinfo=UTC)
 
 
+def test_stations_expose_railway_coordinates():
+    stations = {item["name"]: (item["lat"], item["lon"]) for item in TestClient(app).get("/api/stations").json()}
+    assert len(stations) == 9
+    assert stations["София"] == (42.712115, 23.321046)
+    assert stations["Горна Оряховица"] == (43.13982, 25.68194)
+    assert all(41.2 < lat < 44.3 and 22.1 < lon < 28.8 for lat, lon in stations.values())
+
+
 @pytest.fixture
 def clients(monkeypatch):
     monkeypatch.setenv("DEMO_PAYMENTS", "true")

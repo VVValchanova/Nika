@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "@fontsource-variable/manrope";
 import "./globals.css";
 import "./identity.css";
+import "./planner.css";
 import { themeScript } from "../lib/theme-script";
 import { Shell } from "../components/shell";
 import { Pwa } from "../components/pwa";
