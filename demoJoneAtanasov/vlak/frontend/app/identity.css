@@ -61,7 +61,7 @@ html { background: var(--paper); }
 body { background: var(--paper); transition: background-color .24s, color .24s; }
 a { color: var(--link); }
 :focus-visible { outline-color: var(--focus); }
-.skip { background: var(--white); }
+.skip { background: var(--white); z-index: 40; }
 button, .button { background: var(--action); color: var(--action-text); border-radius: 11px; }
 button:hover, .button:hover { background: var(--action-hover); }
 button:disabled { background: var(--action-disabled); color: var(--muted); }
@@ -69,7 +69,7 @@ button.secondary, input, select, textarea { background: var(--white); color: var
 button.secondary:hover, button.secondary[aria-pressed="true"] { border-color: var(--accent); }
 input, select, textarea { border-color: var(--field-border); }
 input::placeholder, textarea::placeholder { color: var(--muted); }
-.panel { transition: background-color .24s, border-color .24s; }
+.panel { background: var(--white); transition: background-color .24s, border-color .24s; }
 .heading h1 { font-weight: 800; }
 .status { color: var(--ink); background: var(--surface-raised); }
 .announcement { background: var(--surface-raised); }
