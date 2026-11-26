@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "@fontsource-variable/manrope";
 import "./globals.css";
+import "./identity.css";
+import { themeScript } from "../lib/theme-script";
 import { Shell } from "../components/shell";
 import { Pwa } from "../components/pwa";
 
@@ -17,5 +19,5 @@ export const viewport: Viewport = {
 };
 
 export default function Root({ children }: { children: ReactNode }) {
-  return <html lang="bg"><body><Shell>{children}</Shell><Pwa/></body></html>;
+  return <html lang="bg" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }}/></head><body><Shell>{children}</Shell><Pwa/></body></html>;
 }
