@@ -20,6 +20,7 @@ eggs/
 .eggs/
 lib/
 !/demoJoneAtanasov/vlak/frontend/lib/
+/demoJoneAtanasov/vlak/frontend/public/map/runtime/
 lib64/
 parts/
 sdist/

@@ -2,7 +2,9 @@
     "name": "vlak-plus",
     "private": true,
     "scripts": {
+        "predev": "node scripts/prepare-map-runtime.mjs",
         "dev": "next dev",
+        "prebuild": "node scripts/prepare-map-runtime.mjs",
         "build": "next build",
         "start": "next start",
         "lint": "eslint .",

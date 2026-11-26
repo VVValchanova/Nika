@@ -28,7 +28,8 @@
 .map-course select { min-height: 34px; padding: .25rem; }
 .map-course > span { white-space: nowrap; }
 .rail-map { position: relative; overflow: hidden; isolation: isolate; height: 344px; background: var(--map-water); }
-.rail-map-canvas, .map-fallback, .fallback-world { position: absolute; inset: 0; }
+.rail-map > .rail-map-canvas, .map-fallback, .fallback-world { position: absolute; inset: 0; }
+.rail-map > .rail-map-canvas { width: 100%; height: 100%; }
 .rail-map-canvas[hidden] { display: none; }
 .rail-map canvas:focus-visible { outline-offset: -3px; }
 .rail-map {
@@ -40,6 +41,9 @@
   --map-network: #78a6a3; --map-route: #51f3d1; --pin-surface: #142631; --pin-label: #f4f8fb;
 }
 .map-overlay-controls { position: absolute; z-index: 3; top: .7rem; right: .7rem; display: grid; gap: .35rem; }
+.map-mode { position: absolute; z-index: 6; top: .7rem; left: .7rem; display: flex; gap: .25rem; padding: .2rem; border-radius: 10px; background: var(--map-scrim); }
+.map-mode button.secondary { min-height: 32px; padding: .22rem .54rem; font-size: .79rem; border-radius: 7px; }
+.map-feedback { position: absolute; z-index: 6; top: 3.45rem; left: .7rem; display: flex; align-items: center; gap: .36rem; background: var(--map-scrim); color: var(--ink); border-radius: 6px; padding: .25rem .45rem; font-size: .73rem; }
 button.map-tool { width: 37px; min-height: 37px; padding: 0; background: var(--white); color: var(--ink); border: 1px solid var(--border); }
 button.map-tool:hover { background: var(--cyan-soft); }
 .rail-map :is(.station-pin,.train-pin) {
@@ -71,6 +75,10 @@ button.map-tool:hover { background: var(--cyan-soft); }
 .map-route-key { left: .55rem; bottom: .55rem; display: flex; align-items: center; gap: .35rem; border-radius: 5px; font-weight: 800; }
 .map-route-key i { width: 1.1rem; border-top: 2px solid var(--map-route); }
 .fallback-world { transition: transform .22s; }
+.map-fallback { cursor: grab; touch-action: pan-y; }
+.map-fallback:active { cursor: grabbing; }
+.map-fallback:active .fallback-world { transition: none; }
+.map-fallback:focus-visible { outline-offset: -3px; }
 .fallback-world svg { width: 100%; height: 100%; }
 .fallback-world :is(.station-pin,.train-pin) { position: absolute; transform: translate(-50%,-50%); }
 .fallback-country, .fallback-bulgaria { fill: var(--map-land); stroke: var(--map-edge); vector-effect: non-scaling-stroke; }
