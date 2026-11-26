@@ -1,11 +1,12 @@
 "use client";
 
-import { CheckCircle2, CreditCard, Ticket as TicketIcon } from "lucide-react";
+import { CheckCircle2, Clock3, CreditCard, QrCode, Ticket as TicketIcon, TrainFront, X } from "lucide-react";
+import "../app/tickets-design.css";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { QRCodeCanvas } from "qrcode.react";
-import { useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { api, euros as money, localTime, message } from "../lib/api";
 import type { Ticket, Trip } from "../lib/types";
 import { Heading, Loading, Notice, SignIn, Status, useResource } from "./shared";
@@ -30,6 +31,7 @@ export function Purchase() {
 
 function Checkout({ route, name }: { route: Omit<PurchaseForm, "klass" | "passengers">; name: string }) {
   const { a, b, date } = route;
+  const [step, setStep] = useState(0);
   const [count, setCount] = useState(1);
   const [klass, setKlass] = useState(2);
   const [names, setNames] = useState([name]);
@@ -38,6 +40,9 @@ function Checkout({ route, name }: { route: Omit<PurchaseForm, "klass" | "passen
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const payment = useResource<{ demo: boolean }>("/payment-mode");
+  const availability = useResource<Trip[]>("/trips?" + new URLSearchParams({ a, b, date }));
+  const trip = review?.quote.trip ?? availability.value?.find(item => item.id === route.trip_id);
+  const total = review?.quote.total ?? (trip && (klass === 1 ? trip.price1 : trip.price2) * count);
 
   async function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,6 +53,7 @@ function Checkout({ route, name }: { route: Omit<PurchaseForm, "klass" | "passen
       if (form.passengers.some(value => !value)) throw new Error("Въведете име за всеки пътник.");
       const quote = await api<Quote>("/tickets/quote", "POST", form);
       setReview({ quote, form, id: crypto.randomUUID() });
+      setStep(2);
     } catch (error) {
       setError(message(error));
     } finally {
@@ -69,13 +75,12 @@ function Checkout({ route, name }: { route: Omit<PurchaseForm, "klass" | "passen
     }
   }
 
-  const step = tickets ? 2 : review ? 1 : 0;
   return <>
     <Heading title="Покупка на билет"/>
-    <ol className="steps" aria-label="Стъпки при покупка">
-      {["Пътници", "Преглед и плащане", "Билет"].map((label, index) =>
-        <li key={label} aria-current={index === step ? "step" : undefined} className={index <= step ? "reached" : ""}>
-          <motion.span layout>{index < step ? <CheckCircle2 size={17} aria-hidden="true"/> : index + 1}</motion.span>{label}
+    <ol className="steps checkout-steps" aria-label="Стъпки при покупка">
+      {["Пътуване", "Пътници", "Преглед", "Плащане"].map((label, index) =>
+        <li key={label} aria-current={!tickets && index === step ? "step" : undefined} className={index <= step ? "reached" : ""}>
+          <motion.span layout>{tickets || index < step ? <CheckCircle2 size={17} aria-hidden="true"/> : index + 1}</motion.span>{label}
         </li>)}
     </ol>
     {error && <Notice>{error}</Notice>}
@@ -85,19 +90,25 @@ function Checkout({ route, name }: { route: Omit<PurchaseForm, "klass" | "passen
         <Link href="/tickets">Моите билети</Link>
       </motion.div>
       {tickets.map(ticket => <TicketCard key={ticket.code} ticket={ticket}/>)}
-    </> : review ? <section className="panel form">
-      <TripTimes trip={review.quote.trip}/>
-      <p>{date} · {count} пътник/ци · {klass} клас</p>
-      <p className="total"><strong>Общо {money(review.quote.total)}</strong></p>
-      {payment.error ? <Notice>{payment.error}</Notice> :
-        payment.value?.demo ? <Notice>Тестово плащане. Няма да бъдат таксувани реални средства.</Notice> :
-        payment.value ? <Notice>Плащането е недостъпно.</Notice> : <Loading/>}
-      <div className="actions">
-        <button className="secondary" disabled={busy} onClick={() => { setReview(undefined); setError(""); }}>Редактирай</button>
-        <button disabled={busy || !payment.value?.demo} onClick={pay}><CreditCard size={19} aria-hidden="true"/>{busy ? "Издаване…" : "Плати тестово"}</button>
-      </div>
-    </section> : <form className="panel form narrow" onSubmit={preview}>
-      <h2>{a} → {b}</h2><p>{date}</p>
+    </> : <div className="checkout-layout">
+      <aside className="panel checkout-summary" aria-label="Обобщение на пътуването">
+        <div className="planner-heading"><TrainFront size={21} aria-hidden="true"/><h2>Твоето пътуване</h2></div>
+        {trip ? <TripTimes trip={trip}/> : <strong>{a} → {b}</strong>}
+        <p>{date} · {count === 1 ? "1 пътник" : count + " пътници"} · {klass} клас</p>
+        {typeof total === "number" && <div className="checkout-total"><span>{review ? "Общо" : "Ориентировъчно"}</span><strong>{money(total)}</strong></div>}
+      </aside>
+      <motion.div className="checkout-content" key={step} initial={{ opacity: .75 }} animate={{ opacity: 1 }} transition={{ duration: .16 }}>
+      {step === 0 ? <section className="panel form">
+        <h2>Потвърди избрания курс</h2>
+        {availability.error ? <Notice>{availability.error}</Notice> : !availability.value ? <Loading/> :
+          trip ? <p>Влак {trip.legs.map(leg => leg.id).join(" / ")} · {trip.minutes} мин</p> :
+            <Notice>Курсът вече не е наличен. Избери друго пътуване.</Notice>}
+        <div className="actions">
+          <Link href={"/timetable?" + new URLSearchParams({ a, b, date })} className="button checkout-back">Към разписанието</Link>
+          <button type="button" disabled={!trip} onClick={() => setStep(1)}>Към пътници</button>
+        </div>
+      </section> : step === 1 ? <form className="panel form" onSubmit={preview}>
+      <h2>Пътници и тарифа</h2>
       <label>Брой пътници<select value={count} onChange={event => {
         const value = Number(event.target.value);
         setNames(list => Array.from({length: Math.max(value, list.length)}, (_, index) => list[index] ?? ""));
@@ -110,8 +121,29 @@ function Checkout({ route, name }: { route: Omit<PurchaseForm, "klass" | "passen
       <label>Тарифа<select value={klass} onChange={event => setKlass(Number(event.target.value))}>
         <option value={2}>2 клас</option><option value={1}>1 клас</option>
       </select></label>
-      <button disabled={busy}>{busy ? "Изчисляване…" : "Преглед на цената"}</button>
-    </form>}
+      <div className="actions">
+        <button type="button" className="secondary" disabled={busy} onClick={() => setStep(0)}>Назад</button>
+        <button disabled={busy}>{busy ? "Изчисляване…" : "Преглед на цената"}</button>
+      </div>
+      </form> : step === 2 && review ? <section className="panel form">
+        <h2>Преглед на поръчката</h2>
+        <ul className="checkout-passengers">{review.form.passengers.map((passenger, index) => <li key={index}>{passenger}</li>)}</ul>
+        <div className="actions">
+          <button className="secondary" type="button" onClick={() => { setReview(undefined); setStep(1); }}>Редактирай</button>
+          <button type="button" onClick={() => setStep(3)}>Към плащане</button>
+        </div>
+      </section> : <section className="panel form">
+        <h2>Плащане</h2>
+        {payment.error ? <Notice>{payment.error}</Notice> :
+          payment.value?.demo ? <Notice>Тестово плащане. Няма да бъдат таксувани реални средства.</Notice> :
+            payment.value ? <Notice>Плащането е недостъпно.</Notice> : <Loading/>}
+        <div className="actions">
+          <button className="secondary" disabled={busy} onClick={() => { setError(""); setStep(2); }}>Назад</button>
+          <button disabled={busy || !payment.value?.demo} onClick={pay}><CreditCard size={19} aria-hidden="true"/>{busy ? "Издаване…" : "Плати тестово"}</button>
+        </div>
+      </section>}
+      </motion.div>
+    </div>}
   </>;
 }
 
@@ -119,6 +151,8 @@ export function TicketCard({ ticket, refresh }: { ticket: Ticket; refresh?: () =
   const [now] = useState(() => Date.now());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const qrDialog = useRef<HTMLDialogElement>(null);
+  const qrTitle = useId();
   const status = { valid: "Активен", used: "Използван", refunded: "Върнат" };
   const expired = ticket.status === "valid" && Date.parse(ticket.valid_until) < now;
 
@@ -135,10 +169,12 @@ export function TicketCard({ ticket, refresh }: { ticket: Ticket; refresh?: () =
     }
   }
 
-  return <article className="panel ticket">
+  return <article className="panel ticket boarding-pass">
     <div className="ticket-details">
-      <div className="result-meta"><Status tone={ticket.status === "valid" && !expired ? "good" : ""}>{expired ? "Изтекъл" : status[ticket.status]}</Status>
-        <span>Влак {ticket.legs.map(leg => leg.id).join(" / ")}</span></div>
+      <div className="result-meta"><Status tone={ticket.status === "valid" && !expired ? "good" : ""}>
+        {ticket.status === "valid" && !expired ? <CheckCircle2 size={15} aria-hidden="true"/> : <Clock3 size={15} aria-hidden="true"/>}
+        {expired ? "Изтекъл" : status[ticket.status]}</Status>
+        <span><TrainFront size={16} aria-hidden="true"/> Влак {ticket.legs.map(leg => leg.id).join(" / ")}</span></div>
       <TripTimes trip={ticket}/>
       <p>{localTime(ticket.departure_at)} · {ticket.klass} клас · {money(ticket.price)}</p>
       <strong>{ticket.name}</strong>
@@ -146,10 +182,18 @@ export function TicketCard({ ticket, refresh }: { ticket: Ticket; refresh?: () =
       {error && <Notice>{error}</Notice>}
       {refresh && ticket.status === "valid" && !expired && <button type="button" className="secondary refund" disabled={busy} onClick={refund}>Върни билета</button>}
     </div>
-    <div className="ticket-qr">
-      <QRCodeCanvas value={ticket.code} size={184} marginSize={4} level="M" title="QR код на билета"/>
-      <code>{ticket.code}</code>
+    <div className="boarding-stub">
+      <button type="button" onClick={() => qrDialog.current?.showModal()}><QrCode size={20} aria-hidden="true"/>Покажи QR</button>
     </div>
+    <dialog ref={qrDialog} className="qr-dialog" aria-labelledby={qrTitle}>
+      <header><h2 id={qrTitle}>QR код на билета</h2><button type="button" className="secondary map-tool" autoFocus
+        aria-label="Затвори QR" onClick={() => qrDialog.current?.close()}><X size={20} aria-hidden="true"/></button></header>
+      <p>{ticket.from} → {ticket.to}</p>
+      <div className="ticket-qr">
+        <QRCodeCanvas value={ticket.code} size={272} marginSize={4} level="M" title="QR код на билета"/>
+        <code>{ticket.code}</code>
+      </div>
+    </dialog>
   </article>;
 }
 

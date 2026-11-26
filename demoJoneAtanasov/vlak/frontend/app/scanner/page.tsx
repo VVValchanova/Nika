@@ -1,6 +1,7 @@
 "use client";
 
 import { Camera, CheckCircle2, CircleX, ScanLine, WifiOff } from "lucide-react";
+import "../tickets-design.css";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ApiError, localDate, localTime, message } from "../../lib/api";
@@ -69,6 +70,7 @@ function Scanner() {
 
   return <div className="scanner-grid">
     <form className="panel form" onSubmit={submit}>
+      <div className="scan-panel-heading"><ScanLine size={21} aria-hidden="true"/><h2>Данни за проверката</h2></div>
       <label>Дата на курса<input type="date" value={day} disabled={busy || camera} onChange={event => setDay(event.target.value)}/></label>
       <small>При празна дата се използва днешният ден. За нощен курс изберете датата на тръгване от началната гара.</small>
       <label>Номер на влака<input required value={train} maxLength={80} placeholder="L1f-08:10"
@@ -93,8 +95,8 @@ function Scanner() {
       {current?.value.valid && !current.value.confirmed && <button type="button" className="confirm"
         disabled={busy} onClick={() => { setCamera(false); void check(current.input, true); }}>Потвърди използване</button>}
     </form>
-    <section className="panel form">
-      <h2>Камера</h2>
+    <section className="panel form scan-camera">
+      <div className="scan-panel-heading"><Camera size={21} aria-hidden="true"/><h2>Камера</h2></div>
       <div className="viewfinder">
         {camera ? <CameraStream onScan={scanned} onError={text => { setCameraError(text); setCamera(false); }}/> :
           <Camera size={45} aria-hidden="true"/>}
