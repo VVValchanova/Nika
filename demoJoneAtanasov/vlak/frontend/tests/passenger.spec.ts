@@ -44,17 +44,26 @@ test("purchase, show QR, scan a synthetic camera feed and confirm use", async ({
     await page.goto("/");
     await page.getByRole("combobox", { name: "До", exact: true }).selectOption("Пловдив");
     await page.getByLabel("Дата", { exact: true }).fill(date);
-    await page.getByRole("button", { name: "Покажи влакове" }).click();
+    await page.getByRole("button", { name: "Намери влак" }).click();
     const trip = page.locator("article").filter({ hasText: id });
+    await trip.getByRole("button", { name: "Спирки и маршрут" }).click();
+    await expect(trip.locator(".station-timeline")).toContainText("Пловдив");
     await trip.getByRole("link", { name: "Избери" }).click();
+    await page.getByRole("button", { name: "Към пътници" }).click();
     await page.getByRole("button", { name: "Преглед на цената" }).click();
+    await page.getByRole("button", { name: "Към плащане" }).click();
     await expect(page.getByText("Тестово плащане.", { exact: false })).toBeVisible();
     await page.getByRole("button", { name: "Плати тестово" }).click();
     await expect(page.getByText("Билетът е издаден")).toBeVisible();
     await page.getByRole("link", { name: "Моите билети" }).click();
     const ticket = page.locator("article").filter({ hasText: id });
-    const code = (await ticket.locator("code").textContent())!.trim();
-    const qr = await ticket.locator("canvas").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+    await ticket.getByRole("button", { name: "Покажи QR" }).click();
+    const dialog = page.getByRole("dialog", { name: "QR код на билета" });
+    await expect(dialog).toBeVisible();
+    const code = (await dialog.locator("code").textContent())!.trim();
+    const qr = await dialog.locator("canvas").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+    await page.keyboard.press("Escape");
+    await expect(ticket.getByRole("button", { name: "Покажи QR" })).toBeFocused();
     await page.goto("/profile");
     await expect(page.locator("article").filter({ hasText: id })).toBeVisible();
 
@@ -128,7 +137,7 @@ for (const width of [390, 768, 1440]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Накъде пътувате?" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Покажи влакове" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Намери влак" })).toBeEnabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await expect(page.getByRole("navigation", { name: width < 900 ? "Мобилна навигация" : "Основна навигация" })).toBeVisible();
     await page.keyboard.press("Tab");
@@ -168,7 +177,7 @@ test("passenger information, radar filters and report administration", async ({ 
   await page.getByRole("combobox", { name: "Линия", exact: true }).selectOption("L1");
   await page.getByLabel("Номер на влака").fill("missing-train");
   await expect(page.getByText("Няма влакове по избраните филтри.")).toBeVisible();
-  await expect(page.getByText("Демонстрация", { exact: true })).toBeVisible();
+  await expect(page.getByText("Демо", { exact: true })).toBeVisible();
 
   await register(page);
   await page.goto("/reports");

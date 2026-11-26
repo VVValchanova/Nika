@@ -1,5 +1,12 @@
 # Verification
 
+## Redesign verification
+
+- Chromium checks the light and dark themes in both 2D and 3D at 390 and 1440 pixels, using the actual DEM source. Opening a course identifies its intermediate stations, and mode changes retain the route and camera scale.
+- A rejected elevation request returns to 2D. A separate radar test selects a train from the map and the list and checks the mobile details sheet.
+- The passenger test follows all four checkout steps, opens the static boarding-pass QR dialog, decodes its image through a synthetic camera, and confirms use as a conductor.
+- Responsive navigation is checked at 390, 768 and 1440 pixels. The PWA manifest and offline behavior are checked in Chromium. Native installation and scanning between physical phones over HTTPS were unavailable in this environment.
+
 ## Automated checks
 
 - FastAPI integration tests use PostgreSQL and a controlled clock for ticket validity.
