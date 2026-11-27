@@ -9,7 +9,7 @@ import { Shell } from "../components/shell";
 import { Pwa } from "../components/pwa";
 
 export const metadata: Metadata = {
-  title: "Влак+ | Железопътни пътувания",
+  title: "Nika | Железопътни пътувания",
   description: "Разписания, електронни билети и полезна информация за пътуването с влак.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },

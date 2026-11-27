@@ -61,8 +61,8 @@ export function Shell({ children }: { children: ReactNode }) {
       <a className="skip" href="#content">Към съдържанието</a>
       <header className="masthead">
         <div className="masthead-inner">
-          <Link href="/" className="brand" aria-label="Влак+ начало">
-            <span className="brand-icon"><TrainFront aria-hidden="true" size={23}/></span>Влак<span>+</span>
+          <Link href="/" className="brand" aria-label="Nika, начало">
+            <span className="brand-icon"><TrainFront aria-hidden="true" size={23}/></span>Nika
           </Link>
           <nav className="desktop-nav" aria-label="Основна навигация">{main.map(link)}</nav>
           <div className="masthead-actions">

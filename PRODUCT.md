@@ -1,4 +1,4 @@
-# Влак+
+# Nika
 
 The Bulgarian passenger portal lets travelers plan, buy demo tickets and find service information. Conductors inspect tickets. Administrators manage the local sample schedules, news and reports.
 

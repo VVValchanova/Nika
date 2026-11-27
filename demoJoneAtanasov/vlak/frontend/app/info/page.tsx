@@ -23,8 +23,8 @@ export default function Page() {
       <details><summary>Може ли кондукторът да провери без интернет?</summary><p>Проверката изисква връзка със сървъра.</p></details>
     </section>
     <section className="panel prose"><h2>Контакти и съобщения</h2>
-      <p>За проблем с Влак+ използвайте <Link href="/reports">формата за сигнал</Link>. За реални курсове и обслужване използвайте <a href="https://www.bdz.bg/">сайта на БДЖ</a>.</p>
-      <Link href="/news">Съобщения във Влак+</Link>
+      <p>За проблем с Nika използвайте <Link href="/reports">формата за сигнал</Link>. За реални курсове и обслужване използвайте <a href="https://www.bdz.bg/">сайта на БДЖ</a>.</p>
+      <Link href="/news">Съобщения в Nika</Link>
     </section>
   </>;
 }

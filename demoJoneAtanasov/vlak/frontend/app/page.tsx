@@ -16,7 +16,7 @@ export default function Home() {
     <section className="announcement">
       <Bell size={22} aria-hidden="true"/>
       <div><h2>Съобщения за пътуването</h2>
-        <p>Разписанията и позициите във Влак+ са демонстрационни.</p>
+        <p>Разписанията и позициите в Nika са демонстрационни.</p>
         <Link href="/news">Вижте съобщенията</Link>
       </div>
     </section>

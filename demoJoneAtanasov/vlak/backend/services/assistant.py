@@ -20,7 +20,7 @@ async def answer(text, db):
                     json={
                         "model": os.getenv("CLAUDE_MODEL", "claude-sonnet-4-6"),
                         "max_tokens": 500,
-                        "system": "Ти си помощник на Влак+. Отговаряй кратко на български. "
+                        "system": "Ти си помощник на Nika. Отговаряй кратко на български. "
                                   "Следните разписания са демонстрационни. " + context,
                         "messages": [{"role": "user", "content": text}],
                     },

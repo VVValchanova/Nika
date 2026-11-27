@@ -3,6 +3,7 @@ from datetime import date
 from getpass import getpass
 
 from pydantic import EmailStr, TypeAdapter
+from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
 
 from data.catalog import LINES
@@ -12,6 +13,11 @@ from services.accounts import ROLES, create_user
 
 
 def seed(db):
+    demo_details = (
+        " показва примерни разписания за пътувания между големи градове. "
+        "За реално пътуване проверете актуалната информация при железопътния оператор."
+    )
+    demo_body = f"Nika{demo_details}"
     schedules = [
         {"id": name, "stops": line["stops"], "departures": line["deps"],
          "delay": 7 if name == "L2" else 0, "enabled": True}
@@ -21,8 +27,7 @@ def seed(db):
         {"slug": "demo-rail", "title": "Демонстрационни разписания",
          "category": "Съобщения", "published": date(2026, 1, 12),
          "summary": "Курсовете и позициите на влаковете в приложението са демонстрационни.",
-         "body": "Влак+ показва примерни разписания за пътувания между големи градове. "
-                 "За реално пътуване проверете актуалната информация при железопътния оператор."},
+         "body": demo_body},
         {"slug": "digital-ticket", "title": "Билетът е в телефона ви", "category": "Пътуване",
          "published": date(2026, 1, 11), "summary": "Намерете електронния билет в „Моите билети“.",
          "body": "Отворете билета преди проверката, увеличете яркостта на екрана и покажете QR кода "
@@ -30,6 +35,11 @@ def seed(db):
     ]
     for model, rows in ((TrainSchedule, schedules), (Article, articles)):
         db.execute(insert(model).values(rows).on_conflict_do_nothing())
+    db.execute(
+        update(Article)
+        .where(Article.slug == "demo-rail", Article.body == f"Влак+{demo_details}")
+        .values(body=demo_body)
+    )
     db.commit()
 
 

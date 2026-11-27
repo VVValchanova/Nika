@@ -1,4 +1,4 @@
-# Влак+ design system
+# Nika design system
 
 The passenger first sees a two-column planner and a map of Bulgaria. On phones, route inputs appear before the map and the primary navigation sits along the bottom. The retained station photograph supports the heading and leaves the planner and live map available without scrolling on typical desktop screens.
 

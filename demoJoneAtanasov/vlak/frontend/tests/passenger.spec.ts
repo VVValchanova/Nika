@@ -154,12 +154,15 @@ for (const width of [390, 768, 1440]) {
 
 test("an installed service worker shows the offline screen without caching API responses", async ({ page, context }) => {
   await page.goto("/");
+  await expect(page).toHaveTitle("Nika | Железопътни пътувания");
+  await expect(page.getByRole("link", { name: "Nika, начало" })).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   const manifest = await page.request.get("/manifest.webmanifest");
-  expect((await manifest.json()).display).toBe("standalone");
+  expect(await manifest.json()).toMatchObject({ display: "standalone", name: "Nika", short_name: "Nika" });
   await context.setOffline(true);
   await page.goto("/tickets", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "Няма интернет връзка" })).toBeVisible();
+  await expect(page).toHaveTitle("Nika · Няма връзка");
 });
 
 test("passenger information, radar filters and report administration", async ({ page, browser }) => {

@@ -87,7 +87,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 }
 .masthead-inner { min-height: 74px; display: flex; align-items: center; gap: 1.8rem; justify-content: space-between; }
 .brand { margin: 0; color: var(--chrome-text); font-size: 1.55rem; gap: .16em; white-space: nowrap; }
-.brand > span:last-child { color: var(--link); }
 .brand-icon { position: relative; background: var(--action); color: var(--action-text); border-radius: 12px; }
 .desktop-nav { display: flex; align-items: center; gap: .2rem; }
 .desktop-nav a, .account-link {

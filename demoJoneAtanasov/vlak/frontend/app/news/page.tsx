@@ -13,7 +13,7 @@ export default function Page() {
   const categories = Array.from(new Set(news.value?.map(article => article.category)));
   const articles = news.value?.filter(article => !category || article.category === category);
   return <>
-    <Heading title="Новини">Съобщения и информация за пътуването с Влак+.</Heading>
+    <Heading title="Новини">Съобщения и информация за пътуването с Nika.</Heading>
     {news.error ? <Notice>{news.error}</Notice> : !articles ? <Loading/> : <>
       <div className="filters" aria-label="Категории">
         {["", ...categories].map(value => <button key={value} type="button" className="secondary"

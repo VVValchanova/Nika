@@ -36,7 +36,7 @@ export function Auth({ register = false }: { register?: boolean }) {
   }
 
   return <>
-    <Heading title={register ? "Регистрация" : "Вход"}>{register ? "Създайте акаунт във Влак+." : "Отворете профила и билетите си."}</Heading>
+    <Heading title={register ? "Регистрация" : "Вход"}>{register ? "Създайте акаунт в Nika." : "Отворете профила и билетите си."}</Heading>
     <form className="panel form narrow" onSubmit={submit}>
       {register && <label>Име<input name="name" required maxLength={100} autoComplete="name"/></label>}
       <label>Имейл<input type="email" name="email" required maxLength={254} autoComplete="email"/></label>

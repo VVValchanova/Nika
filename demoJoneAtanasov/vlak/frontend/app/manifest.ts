@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    id: "/", name: "Влак+ | Железопътни пътувания", short_name: "Влак+", lang: "bg",
+    id: "/", name: "Nika", short_name: "Nika", lang: "bg",
     description: "Разписания, електронни билети и информация за пътниците.",
     start_url: "/", scope: "/", display: "standalone",
     theme_color: "#0d2136", background_color: "#f4f7fa",

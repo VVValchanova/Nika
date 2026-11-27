@@ -7,7 +7,7 @@ from sqlalchemy import text
 from presentation import accounts, passenger_info, tickets, timetable
 from presentation.dependencies import DB
 
-app = FastAPI(title="Влак+ API")
+app = FastAPI(title="Nika API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[origin for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",") if origin],
