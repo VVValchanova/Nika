@@ -48,6 +48,7 @@ class Order(Base):
     request_id = mapped_column(String(36), nullable=True)
     request_hash = mapped_column(String(64), nullable=False)
     amount = mapped_column(Integer, nullable=False)
+    currency = mapped_column(String(3), nullable=False)
     status = mapped_column(String(16), nullable=False)
     paid_at = mapped_column(DateTime(timezone=True), nullable=False)
 

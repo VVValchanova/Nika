@@ -16,7 +16,10 @@ def payment_mode():
 def quote(form: Buy, db: DB, user: Current):
     accounts.require(user)
     trip, price = tickets.quote(db, form)
-    return {"trip": trip, "unit_price": price / 100, "total": price * len(form.passengers or [""]) / 100}
+    return {
+        "trip": trip, "currency": trip["currency"], "unit_price": price / 100,
+        "total": price * len(form.passengers or [""]) / 100,
+    }
 
 
 @router.post("/tickets")

@@ -21,7 +21,7 @@ async def answer(text, db):
                         "model": os.getenv("CLAUDE_MODEL", "claude-sonnet-4-6"),
                         "max_tokens": 500,
                         "system": "Ти си помощник на Nika. Отговаряй кратко на български. "
-                                  "Следните разписания са демонстрационни. " + context,
+                                  "Следните разписания са демонстрационни. Цените са в евро. " + context,
                         "messages": [{"role": "user", "content": text}],
                     },
                 )
@@ -40,7 +40,7 @@ async def answer(text, db):
         if journeys:
             trip = journeys[0]
             return {"answer": f"Демонстрационен влак {a} → {b} тръгва в {trip['leave']} "
-                              f"и пристига в {trip['arrive']}. Билет от {trip['price2']:.2f} лв."}
+                              f"и пристига в {trip['arrive']}. Билет от {trip['price2']:.2f} €."}
         return {"answer": f"Днес няма предстоящ директен демонстрационен влак от {a} до {b}."}
     if "закъсн" in question:
         return {"answer": "Вижте демонстрационните закъснения в „Радар“."}

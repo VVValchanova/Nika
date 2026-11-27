@@ -1,5 +1,6 @@
 import json
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from secrets import token_urlsafe
 from uuid import UUID, uuid4
 
@@ -10,7 +11,8 @@ from data.models import Order, Ticket, TicketUse
 from data.repositories import Sales
 from services.accounts import digest
 from services.clock import now
-from services.timetable import money, search
+from services.fares import BGN, EUR, fare_for_journey, lev_minor_to_euro_minor
+from services.timetable import search
 
 
 def guest_claim(owner):
@@ -32,15 +34,23 @@ def quote(db, request):
     ), None)
     if not trip:
         raise HTTPException(400, "Този курс вече не е наличен. Потърсете отново.")
-    price = sum(money(item["minutes"], request.klass) for item in trip["legs"])
+    price = fare_for_journey(trip["legs"], request.klass)
     return trip, price
 
 
 def present(ticket, order):
     trip = ticket.journey
+    price = ticket.price
+    if order.currency == BGN:
+        trip = {
+            **trip,
+            "price1": lev_minor_to_euro_minor(Decimal(str(trip["price1"])) * 100) / 100,
+            "price2": lev_minor_to_euro_minor(Decimal(str(trip["price2"])) * 100) / 100,
+        }
+        price = lev_minor_to_euro_minor(price)
     return {
         **trip, "code": ticket.code, "name": ticket.name, "date": ticket.travel_date,
-        "klass": ticket.klass, "seat": ticket.seat, "price": ticket.price / 100,
+        "klass": ticket.klass, "seat": ticket.seat, "price": price / 100, "currency": EUR,
         "status": ticket.status, "a": trip["from"], "b": trip["to"], "order_id": order.id,
         "valid_from": ticket.valid_from.astimezone(UTC), "valid_until": ticket.valid_until.astimezone(UTC),
     }
@@ -83,7 +93,7 @@ def buy(db, request, owner_id, demo_enabled):
     trip, price = quote(db, request)
     order = Order(
         id=str(uuid4()), owner_id=owner_id, guest_digest=claim, request_id=request_id,
-        request_hash=request_hash, amount=price * len(names), status="paid", paid_at=now(),
+        request_hash=request_hash, amount=price * len(names), currency=EUR, status="paid", paid_at=now(),
     )
     first, last = trip["legs"][0], trip["legs"][-1]
     try:

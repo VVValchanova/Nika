@@ -31,7 +31,7 @@ export function localDate() {
 }
 
 export const euros = (value: number) => new Intl.NumberFormat("bg-BG", {
-  style: "currency", currency: "BGN",
+  style: "currency", currency: "EUR",
 }).format(value);
 
 export function localTime(value: string) {

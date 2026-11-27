@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from data.database import SessionLocal
-from data.models import TicketUse
+from data.models import Order, Ticket, TicketUse
 from main import app
 from services import tickets, timetable
 from services.accounts import create_user
@@ -53,14 +53,21 @@ def purchase(client, count=1):
     params = {"a": "София", "b": "Пловдив", "date": day}
     trips = client.get("/api/trips", params=params).json()
     chosen = next(trip for trip in trips if trip["id"] == "L1f-08:10")
+    assert (chosen["currency"], chosen["price2"], chosen["price1"]) == ("EUR", 4.29, 6.01)
     form = {**params, "trip_id": chosen["id"], "klass": 2, "passengers": ["Пътник"] * count,
             "request_id": str(uuid4())}
     quoted = client.post("/api/tickets/quote", json=form).json()
+    assert (quoted["currency"], quoted["unit_price"]) == ("EUR", chosen["price2"])
     assert quoted["total"] == round(quoted["unit_price"] * count, 2)
     response = client.post("/api/tickets", json=form)
     assert response.status_code == 200, response.text
     result = response.json()["tickets"]
     assert len(result) == count
+    assert all((ticket["currency"], ticket["price"]) == ("EUR", chosen["price2"]) for ticket in result)
+    with SessionLocal() as db:
+        order = db.get(Order, result[0]["order_id"])
+        assert (order.currency, order.amount) == ("EUR", 429 * count)
+        assert db.get(Ticket, result[0]["code"]).price == 429
     assert client.post("/api/tickets", json=form).json()["tickets"] == result
     assert client.post("/api/tickets", json={**form, "klass": 1}).status_code == 409
     return result[0], {"code": result[0]["code"], "course": chosen["course"]}
@@ -87,6 +94,30 @@ def test_purchase_sessions_ownership_and_ticket_states(clients, monkeypatch):
     assert check(form)["reason"] == "Вече използван."
     assert passenger.post("/api/auth/logout").status_code == 204
     assert passenger.get("/api/auth/me").status_code == 401
+
+
+def test_legacy_lev_ticket_displays_euros_without_changing_the_purchase(clients):
+    passenger, conductor, _, _ = clients
+    ticket, form = purchase(passenger)
+    with SessionLocal() as db:
+        order = db.get(Order, ticket["order_id"])
+        saved = db.get(Ticket, ticket["code"])
+        old_journey = {key: value for key, value in saved.journey.items() if key != "currency"}
+        old_journey.update(price1=11.76, price2=8.40)
+        order.currency = "BGN"
+        order.amount = saved.price = 840
+        saved.journey = old_journey
+        db.commit()
+
+    displayed = passenger.get("/api/tickets").json()[0]
+    assert (displayed["currency"], displayed["price"], displayed["price1"], displayed["price2"]) == (
+        "EUR", 4.29, 6.01, 4.29,
+    )
+    assert conductor.post("/api/inspection/check", json=form).json()["valid"]
+    with SessionLocal() as db:
+        order = db.get(Order, ticket["order_id"])
+        saved = db.get(Ticket, ticket["code"])
+        assert (order.currency, order.amount, saved.price, saved.journey) == ("BGN", 840, 840, old_journey)
 
 
 def test_concurrent_confirmation(clients):
@@ -117,6 +148,7 @@ def test_timetable_with_transfer_and_legacy_contract(clients):
     assert legacy[0]["id"] == "L1f-05:10"
     assistant = passenger.post("/api/assistant", json={"text": "Кога има влак от София до Бургас?"})
     assert "Бургас" in assistant.json()["answer"]
+    assert "€" in assistant.json()["answer"]
 
 
 def test_reports_and_admin_edits(clients):

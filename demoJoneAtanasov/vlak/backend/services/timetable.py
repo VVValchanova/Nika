@@ -1,5 +1,4 @@
 from datetime import UTC, date, datetime, time, timedelta
-from decimal import ROUND_HALF_UP, Decimal
 
 from fastapi import HTTPException
 
@@ -7,13 +6,7 @@ from data.catalog import ST
 from data.models import TrainSchedule
 from data.repositories import Schedules
 from services.clock import SOFIA, now
-
-
-def money(minutes, klass):
-    fare = Decimal(300) + Decimal("4.5") * minutes
-    if klass == 1:
-        fare *= Decimal("1.4")
-    return int(fare.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+from services.fares import EUR, fare_for_journey
 
 
 def timings(schedule, direction):
@@ -59,8 +52,9 @@ def journey(legs):
         "to": last["to"], "arrive": last["arrive"], "arrival_at": last["arrival_at"],
         "minutes": int(total.total_seconds() // 60), "transfers": len(legs) - 1, "legs": legs,
         "via": [*first["via"], *last["via"][1:]] if len(legs) > 1 else first["via"],
-        "price2": sum(money(item["minutes"], 2) for item in legs) / 100,
-        "price1": sum(money(item["minutes"], 1) for item in legs) / 100,
+        "currency": EUR,
+        "price2": fare_for_journey(legs, 2) / 100,
+        "price1": fare_for_journey(legs, 1) / 100,
     }
 
 
