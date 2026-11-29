@@ -1,7 +1,11 @@
 # Nika design system
 
-The home page pairs the station photograph with a lilac journey planner. The map spans the content below the planner. On phones the layout stacks photo, form and map above the bottom navigation. The links below the map use compact departure-board rows.
+The profile opens with numbered white panels on a slate canvas. The first panel pairs a technical overview with an italic rail wordmark and a silver train render. The second panel places the journey form beside the map and the departure selector. On phones the hero and planner stack, and the bottom navigation remains available.
 
-Manrope Variable covers Cyrillic text and tabular figures. Light mode uses warm violet paper (#F7F3FF) and deep aubergine text (#221733). Dark mode uses #161021 and #F8F1FF. Violet indicates actions and map selections. Amber marks travel notices and delays, and errors include text alongside the red status.
+Manrope Variable covers Cyrillic interface text and tabular figures. Montserrat Variable Italic is used for the oversized display type. The slate canvas (#868CA3), white panels, and primary blue (#1B55C9) define the visual system. Text and icons convey operational statuses.
 
-Map, timetable and ticket share continuous route lines. Small front-facing trains track vehicles, while station markers identify fixed points. On the home page, scroll motion brings the map into view, lifts headings and slides link rows into place. Controls and text stay readable with reduced motion, and QR codes stay still.
+Map, timetable and ticket share continuous route lines. Miniature trains mark vehicle positions while station dots mark stops. Motion follows changes in selection. Reduced motion displays the complete route immediately and QR codes remain still.
+
+The site supports Bulgarian and English at corresponding `/bg` and `/en` addresses. The header switch keeps the current route, scroll and planner selection. The active language appears first in the small label pairs. Built-in content has translations and externally authored text is shown as supplied.
+
+The asset `public/train-studio.webp` is an illustrative ImageGen render. It depicts a fictional unbranded silver European passenger train, viewed from the side at a slight angle with cool studio lighting. It does not represent a particular BDZ model.

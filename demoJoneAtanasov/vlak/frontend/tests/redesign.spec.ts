@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 const tilePattern = "**/elevation-tiles-prod/terrarium/**";
 
 for (const width of [390, 1440]) {
-  test(`Bulgaria map retains its route through all themes and modes at ${width}px`, async ({ page }, info) => {
+  test(`Bulgaria map retains its route through both languages and modes at ${width}px`, async ({ page }, info) => {
     test.setTimeout(75_000);
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
@@ -12,7 +12,7 @@ for (const width of [390, 1440]) {
     const scene = map.locator(".rail-map-canvas");
     const mode2 = map.getByRole("button", { name: "2D" });
     const mode3 = map.getByRole("button", { name: "3D" });
-    const theme = page.getByRole("combobox", { name: "Тема" });
+    const language = page.getByRole("group", { name: "Language / Език" });
 
     await expect(map).toHaveAttribute("data-map-state", "available", { timeout: 20_000 });
     await expect(page.getByRole("button", { name: "Намери влак" })).toBeEnabled();
@@ -27,19 +27,19 @@ for (const width of [390, 1440]) {
       .format(new Date(Date.now() + 86_400_000));
     await page.getByLabel("Дата", { exact: true }).fill(tomorrow);
     await page.getByRole("combobox", { name: "Покажи курс" }).selectOption({ index: 1 });
-    const stop = map.getByRole("button", { name: "Гара Плевен", exact: true });
+    const stop = map.getByRole("button", { name: /^(Гара Плевен|Station Pleven)$/ });
     await expect(stop).toHaveAttribute("aria-pressed", "true");
     await map.getByRole("button", { name: "Увеличи", exact: true }).click();
     await expect(scene).toHaveAttribute("data-zoom", /\d+\.\d+/);
     const zoom = await scene.getAttribute("data-zoom");
     const center = (await scene.getAttribute("data-center"))!.split(",").map(Number);
 
-    for (const palette of ["light", "dark"]) {
-      await theme.selectOption(palette);
-      await expect(page.locator("html")).toHaveAttribute("data-theme", palette);
+    for (const locale of ["bg", "en"]) {
+      await language.getByRole("button", { name: locale.toUpperCase() }).click();
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
       await expect(mode2).toHaveAttribute("aria-pressed", "true");
-      await page.screenshot({ path: info.outputPath(`home-${width}-${palette}-2d.png`), fullPage: true });
-      const terrainResponse = palette === "light" ? page.waitForResponse(response =>
+      await page.screenshot({ path: info.outputPath(`home-${width}-${locale}-2d.png`), fullPage: true });
+      const terrainResponse = locale === "bg" ? page.waitForResponse(response =>
         response.url().includes("/elevation-tiles-prod/terrarium/") && response.ok(), { timeout: 20_000 }) : undefined;
       await mode3.click();
       await terrainResponse;
@@ -49,18 +49,15 @@ for (const width of [390, 1440]) {
       const tiltedCenter = (await scene.getAttribute("data-center"))!.split(",").map(Number);
       expect(Math.abs(tiltedCenter[0] - center[0])).toBeLessThan(.02);
       expect(Math.abs(tiltedCenter[1] - center[1])).toBeLessThan(.02);
-      await expect(map.getByRole("button", { name: "Гара Варна", exact: true })).toHaveAttribute("aria-pressed", "true");
+      await expect(map.getByRole("button", { name: /^(Гара Варна|Station Varna)$/ })).toHaveAttribute("aria-pressed", "true");
       await expect(stop).toHaveAttribute("aria-pressed", "true");
-      await page.screenshot({ path: info.outputPath(`home-${width}-${palette}-3d.png`), fullPage: true });
+      await page.screenshot({ path: info.outputPath(`home-${width}-${locale}-3d.png`), fullPage: true });
       await mode2.click();
       await expect(scene).toHaveAttribute("data-pitch", "0.0");
     }
     await page.reload();
-    await expect(theme).toHaveValue("dark");
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await theme.selectOption("system");
-    await page.emulateMedia({ colorScheme: "dark" });
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(language.getByRole("button", { name: "EN" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
   });
 }
 

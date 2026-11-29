@@ -1,3 +1,5 @@
+import type { Locale } from "./locale";
+
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
     super(message);
@@ -30,12 +32,12 @@ export function localDate() {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Sofia" }).format(new Date());
 }
 
-export const euros = (value: number) => new Intl.NumberFormat("bg-BG", {
+export const euros = (value: number, locale: Locale = "bg") => new Intl.NumberFormat(locale === "bg" ? "bg-BG" : "en-GB", {
   style: "currency", currency: "EUR",
 }).format(value);
 
-export function localTime(value: string) {
-  return new Intl.DateTimeFormat("bg-BG", {
-    timeZone: "Europe/Sofia", dateStyle: "medium", timeStyle: "short",
+export function localTime(value: string, locale: Locale = "bg") {
+  return new Intl.DateTimeFormat(locale === "bg" ? "bg-BG" : "en-GB", {
+    timeZone: "Europe/Sofia", dateStyle: "medium", timeStyle: "short", hourCycle: "h23",
   }).format(new Date(value));
 }

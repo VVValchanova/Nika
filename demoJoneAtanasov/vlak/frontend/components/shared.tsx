@@ -1,6 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { useRailCopy, useTranslations } from "./locale";
+
+import Link from "./locale";
 import { AlertCircle, LogIn } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, message } from "../lib/api";
@@ -26,19 +28,22 @@ export function Heading({ title, children }: { title: string; children?: ReactNo
 }
 
 export function Notice({ children }: { children: ReactNode }) {
-  return <p className="notice" role="alert"><AlertCircle size={20} aria-hidden="true" /><span>{children}</span></p>;
+  const display = useRailCopy();
+  return <p className="notice" role="alert"><AlertCircle size={20} aria-hidden="true" /><span>{typeof children === "string" ? display(children) : children}</span></p>;
 }
 
 export function Loading() {
-  return <div className="skeletons" role="status" aria-label="Зареждане"><i/><i/><i/></div>;
+  const t = useTranslations();
+  return <div className="skeletons" role="status" aria-label={t("ui.loading-292")}><i/><i/><i/></div>;
 }
 
 export function SignIn({ next }: { next: string }) {
+  const t = useTranslations();
   return <section className="panel empty">
     <LogIn aria-hidden="true" size={28}/>
-    <h2>Влезте в акаунта си</h2>
-    <p>Ще се върнете към този екран след вход.</p>
-    <Link className="button" href={`/login?next=${encodeURIComponent(next)}`}>Вход</Link>
+    <h2>{t("ui.sign-in-to-your-account")}</h2>
+    <p>{t("ui.you-will-return-to-this")}</p>
+    <Link className="button" href={`/login?next=${encodeURIComponent(next)}`}>{t("ui.sign-in")}</Link>
   </section>;
 }
 

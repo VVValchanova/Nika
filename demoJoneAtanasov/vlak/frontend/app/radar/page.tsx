@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale, useRailCopy, useTranslations } from "../../components/locale";
+
 import { ArrowUpRight, MapPin, Radar, TrainFront, TriangleAlert, X } from "lucide-react";
 import "../journeys.css";
 import "./radar.css";
@@ -19,6 +21,9 @@ const officialCatalog = "https://sipbg.gov.bg/bgnap/portal/bg/catalog/710c84db-9
 type OfficialFeed = { enabled: boolean; trains: TrainPosition[]; terms_url?: string };
 
 export default function Page() {
+  const t = useTranslations();
+  const display = useRailCopy();
+  const locale = useLocale();
   const stations = useResource<Station[]>("/stations");
   const lines = useResource<Line[]>("/lines");
   const [trains, setTrains] = useState<TrainPosition[]>();
@@ -86,25 +91,25 @@ export default function Page() {
   }, [picked, station]);
 
   return <>
-    <Heading title="Радар на влаковете">Избери влак от картата или от списъка, за да видиш следващата гара.</Heading>
-    <section className="radar-source" aria-label="Източник на позиции">
+    <Heading title={t("ui.train-radar")}>{t("ui.select-a-train-on-the")}</Heading>
+    <section className="radar-source" aria-label={t("ui.position-data-source")}>
       <div>
-        <button type="button" className="secondary" aria-pressed={mode === "demo"} onClick={() => selectMode("demo")}>Демо карта</button>
-        <button type="button" className="secondary" aria-pressed={mode === "official"} onClick={() => selectMode("official")}>Данни на БДЖ</button>
+        <button type="button" className="secondary" aria-pressed={mode === "demo"} onClick={() => selectMode("demo")}>{t("ui.demo-map")}</button>
+        <button type="button" className="secondary" aria-pressed={mode === "official"} onClick={() => selectMode("official")}>{t("ui.bdz-data")}</button>
       </div>
-      <a href={officialRadar} target="_blank" rel="noopener noreferrer">Официален радар на БДЖ <ArrowUpRight size={17} aria-hidden="true"/></a>
+      <a href={officialRadar} target="_blank" rel="noopener noreferrer">{t("ui.official-bdz-radar")} <ArrowUpRight size={17} aria-hidden="true"/></a>
     </section>
     {mode === "official" && <div className="radar-credit">
-      {feed?.enabled === false && <p>Официалният поток в Nika още не е активиран. За актуално движение отвори официалния радар.</p>}
-      <a href={officialCatalog} target="_blank" rel="noopener noreferrer">Източник на данните · БДЖ и Национална точка за достъп</a>
-      {feed?.terms_url && <> · <a href={feed.terms_url} target="_blank" rel="noopener noreferrer">Условия за използване</a></>}
+      {feed?.enabled === false && <p>{t("ui.the-official-feed-is-not")}</p>}
+      <a href={officialCatalog} target="_blank" rel="noopener noreferrer">{t("ui.data-source-bdz-and-the")}</a>
+      {feed?.terms_url && <> · <a href={feed.terms_url} target="_blank" rel="noopener noreferrer">{t("ui.terms-of-use")}</a></>}
     </div>}
     {(error || stations.error || lines.error) && <Notice>{error || stations.error || lines.error}</Notice>}
     <div className="radar-layout">
-      <section className="panel map-panel radar-map" aria-label="Карта на влаковете">
+      <section className="panel map-panel radar-map" aria-label={t("ui.train-map")}>
         <header className="map-panel-header">
-          <div className="planner-heading"><Radar size={21} aria-hidden="true"/><h2>Влакове в движение</h2></div>
-          {mode === "demo" ? <Status tone="warning">Демо</Status> : feed?.enabled && <Status>Позиции от БДЖ</Status>}
+          <div className="planner-heading"><Radar size={21} aria-hidden="true"/><h2>{t("ui.trains-in-motion")}</h2></div>
+          {mode === "demo" ? <Status tone="warning">{t("ui.demo")}</Status> : feed?.enabled && <Status>{t("ui.bdz-positions")}</Status>}
         </header>
         <RailMap stations={stations.value ?? noStations} lines={mode === "demo" ? shownLines : noLines} trains={visible} route={route}
           selectedTrain={selected?.id} onTrain={select} onStation={name => { setPicked(""); setStation(name); }}/>
@@ -114,36 +119,36 @@ export default function Page() {
           {(selected || station) && <motion.section key={selected?.id || station} className="panel train-sheet"
             initial={reduce ? false : { opacity: .5, y: 24 }} animate={{ opacity: 1, y: 0 }}
             exit={reduce ? { opacity: 1 } : { opacity: 0, y: 24 }} transition={{ duration: reduce ? 0 : .26 }}
-            aria-label="Подробности за избора">
-            <header><div className="planner-heading"><MapPin size={18} aria-hidden="true"/><h2>{selected ? `Влак ${selected.label || selected.id}` : station}</h2></div>
-              <button className="secondary map-tool" type="button" aria-label="Затвори подробностите"
+            aria-label={t("ui.selection-details")}>
+            <header><div className="planner-heading"><MapPin size={18} aria-hidden="true"/><h2>{selected ? t("ui.train-0", selected.label || selected.id) : display(station)}</h2></div>
+              <button className="secondary map-tool" type="button" aria-label={t("ui.close-details")}
                 onClick={() => { setPicked(""); setStation(""); }}><X size={18} aria-hidden="true"/></button>
             </header>
             {selected ? <div className="train-detail">
-              {route.length > 1 && <p className="train-route">{route[0]} → {route.at(-1)}</p>}
-              {selected.next && <p><strong>Следваща гара</strong><br/>{selected.next} · след {selected.eta} мин</p>}
+              {route.length > 1 && <p className="train-route">{display(route[0])} → {display(route.at(-1) ?? "")}</p>}
+              {selected.next && <p><strong>{t("ui.next-station")}</strong><br/>{display(selected.next)} {t("ui.in")} {selected.eta} {t("ui.min")}</p>}
               <div className="result-meta">
                 {selected.delay !== undefined && <Status tone={selected.delay ? "warning" : "good"}>{selected.delay > 0 && <TriangleAlert size={14} aria-hidden="true"/>}
-                  {selected.delay ? `+${selected.delay} мин` : "Навреме"}</Status>}
-                {selected.demo ? <Status>Демо</Status> : selected.updated_at && <span>Обновено {localTime(selected.updated_at)}</span>}
+                  {selected.delay ? t("ui.0-min", selected.delay) : t("ui.on-time")}</Status>}
+                {selected.demo ? <Status>{t("ui.demo")}</Status> : selected.updated_at && <span>{t("ui.updated")} {localTime(selected.updated_at, locale)}</span>}
               </div>
-            </div> : <p>Линии {lines.value?.filter(item => item.stops.includes(station)).map(item => item.id).join(", ") || "—"}</p>}
+            </div> : <p>{t("ui.lines")} {lines.value?.filter(item => item.stops.includes(station)).map(item => item.id).join(", ") || "—"}</p>}
           </motion.section>}
         </AnimatePresence>
-        <section className="panel radar-filters" aria-label="Филтри на радара">
-          {mode === "demo" && <label>Линия<select aria-label="Линия" value={line} onChange={event => { setLine(event.target.value); setPicked(""); }}>
-            <option value="">Всички линии</option>{lines.value?.map(item => <option key={item.id}>{item.id}</option>)}
+        <section className="panel radar-filters" aria-label={t("ui.radar-filters")}>
+          {mode === "demo" && <label>{t("ui.line")}<select aria-label={t("ui.line")} value={line} onChange={event => { setLine(event.target.value); setPicked(""); }}>
+            <option value="">{t("ui.all-lines")}</option>{lines.value?.map(item => <option key={item.id}>{item.id}</option>)}
           </select></label>}
-          <label>Номер на влака<input placeholder={mode === "demo" ? "Например L1f" : "Номер на влак"} value={number} onChange={event => setNumber(event.target.value)}/></label>
+          <label>{t("ui.train-number")}<input placeholder={mode === "demo" ? t("ui.for-example-l1f") : t("ui.train-number-122")} value={number} onChange={event => setNumber(event.target.value)}/></label>
         </section>
         <section className="panel train-list-panel">
-          <h2>Намерени влакове</h2>
+          <h2>{t("ui.matching-trains")}</h2>
           {!trains && !error && <Loading/>}
-          {!!trains && !visible.length && feed?.enabled !== false && <p>Няма влакове по избраните филтри.</p>}
+          {!!trains && !visible.length && feed?.enabled !== false && <p>{t("ui.no-trains-match-these-filters")}</p>}
           <div className="train-list">{visible.map(train => <button type="button" key={train.id}
             aria-pressed={picked === train.id} className="secondary" onClick={() => select(train.id)}>
-            <TrainFront size={17} aria-hidden="true"/><span>{train.label || train.id}{train.to && <small> към {train.to}</small>}</span>
-            {!!train.delay && <span className="delay">+ {train.delay} мин</span>}
+            <TrainFront size={17} aria-hidden="true"/><span>{train.label || train.id}{train.to && <small> {t("ui.to")} {display(train.to)}</small>}</span>
+            {!!train.delay && <span className="delay">+ {train.delay} {t("ui.min")}</span>}
           </button>)}</div>
         </section>
       </aside>

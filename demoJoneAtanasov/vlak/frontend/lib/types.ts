@@ -13,7 +13,7 @@ export type Ticket = Trip & {
 };
 export type Article = { slug: string; title: string; category: string; summary: string; body: string; published: string };
 export type ReportStatus = "received" | "reviewing" | "resolved";
-export const reportStatuses = { received: "Получен", reviewing: "В обработка", resolved: "Приключен" };
+export const reportStatuses = { received: "report.received", reviewing: "report.reviewing", resolved: "report.resolved" } as const;
 export type Report = {
   reference: string; description: string; category: string; train?: string; station?: string;
   created_at: string; status: ReportStatus;

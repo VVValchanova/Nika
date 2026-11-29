@@ -1,12 +1,17 @@
-import Link from "next/link";
+"use client";
+
+import { useTranslations } from "../../components/locale";
+
+import Link from "../../components/locale";
 import { Heading } from "../../components/shared";
 
 export default function Page() {
-  return <><Heading title="Ръководство">Стъпки за пътници и кондуктори.</Heading>
+  const t = useTranslations();
+  return <><Heading title={t("ui.guide")}>{t("ui.steps-for-passengers-and-conductors")}</Heading>
     <article className="panel prose"><ol className="guide">
-      <li><h2>Намерете влак</h2><p>Отворете <Link href="/timetable">разписанието</Link>, изберете две гари и дата и прегледайте резултатите.</p></li>
-      <li><h2>Купете и покажете билет</h2><p>Изберете курс, влезте, добавете пътниците и тарифата и потвърдете тестовото плащане. Отворете QR кода в <Link href="/tickets">„Моите билети“</Link>.</p></li>
-      <li><h2>Проверете QR код</h2><p>Влезте като кондуктор. На екрана <Link href="/scanner">„Сканиране“</Link> въведете датата и номера на курса. Разрешете камерата или въведете кода ръчно. След валидна проверка натиснете „Потвърди използване“.</p></li>
-      <li><h2>Подайте сигнал</h2><p>Изберете категория и опишете проблема в <Link href="/reports">„Сигнали“</Link>. Статусът и номерът за проследяване се показват в същия екран.</p></li>
+      <li><h2>{t("ui.find-a-train")}</h2><p>{t("ui.open")} <Link href="/timetable">{t("ui.timetable")}</Link>{t("ui.choose-two-stations-and-a")}</p></li>
+      <li><h2>{t("ui.buy-and-show-a-ticket")}</h2><p>{t("ui.choose-a-train-sign-in")} <Link href="/tickets">{t("ui.my-tickets")}</Link>.</p></li>
+      <li><h2>{t("ui.check-a-qr-code")}</h2><p>{t("ui.sign-in-as-a-conductor")} <Link href="/scanner">{t("ui.scan-screen")}</Link> {t("ui.enter-the-date-and-service")}</p></li>
+      <li><h2>{t("ui.submit-a-report")}</h2><p>{t("ui.choose-a-category-and-describe")} <Link href="/reports">{t("ui.reports-47")}</Link>{t("ui.the-status-and-tracking-number")}</p></li>
     </ol></article></>;
 }

@@ -24,13 +24,16 @@ export const geoLabels: { name: string; position: Point; kind?: string }[] = [
   { name: "Стара планина", position: [24.77, 42.8], kind: "relief" },
 ];
 
-export const mapColors = {
-  light: { water: "#ded7f1", land: "#f8f3fc", country: "#ece1f8", outline: "#8b79a7", network: "#73609a", route: "#5d32bf" },
-  dark: { water: "#171128", land: "#221b38", country: "#35294e", outline: "#796698", network: "#a895cb", route: "#d9caff" },
-};
+export function mapColors(element: HTMLElement) {
+  const style = getComputedStyle(element);
+  const token = (name: string) => style.getPropertyValue("--map-" + name).trim();
+  return {
+    water: token("water"), land: token("land"), country: token("country"),
+    outline: token("edge"), network: token("network"), route: token("route"),
+  };
+}
 
-export function mapStyle(): StyleSpecification {
-  const colors = mapColors.light;
+export function mapStyle(colors: ReturnType<typeof mapColors>): StyleSpecification {
   return {
     version: 8,
     sources: {

@@ -63,4 +63,4 @@ def save_schedule(schedule_id: ScheduleId, form: ScheduleForm, db: DB, user: Cur
 
 @router.post("/assistant")
 async def assistant(form: Ask, db: DB):
-    return await answer(form.text, db)
+    return await answer(form.text, db, form.locale)

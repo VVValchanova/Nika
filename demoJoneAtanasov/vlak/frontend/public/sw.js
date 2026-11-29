@@ -1,4 +1,4 @@
-const CACHE = "vlak-offline-v3";
+const CACHE = "vlak-offline-v5";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", event => {

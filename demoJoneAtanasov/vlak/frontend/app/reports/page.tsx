@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale, useRailCopy, useTranslations } from "../../components/locale";
+
 import { useState, type FormEvent } from "react";
 import { api, localTime, message } from "../../lib/api";
 import { reportStatuses, type Report, type Station } from "../../lib/types";
@@ -7,13 +9,17 @@ import { Heading, Loading, Notice, SignIn, Status, useResource } from "../../com
 import { useSession } from "../../components/shell";
 
 export default function Page() {
+  const t = useTranslations();
   const { user, pending } = useSession();
-  return <><Heading title="Сигнали">Подайте сигнал и следете обработката му.</Heading>
+  return <><Heading title={t("ui.reports")}>{t("ui.submit-a-report-and-follow")}</Heading>
     {pending ? <Loading/> : !user ? <SignIn next="/reports"/> : <Reports/>}
   </>;
 }
 
 function Reports() {
+  const t = useTranslations();
+  const display = useRailCopy();
+  const locale = useLocale();
   const [revision, setRevision] = useState(0);
   const [reference, setReference] = useState("");
   const [error, setError] = useState("");
@@ -45,24 +51,24 @@ function Reports() {
 
   return <>
     <form className="panel form" onSubmit={submit}>
-      <label>Категория<select name="category">{["Закъснение", "Гара", "Билет", "Друго"].map(value => <option key={value}>{value}</option>)}</select></label>
-      <label>Описание<textarea name="description" rows={5} minLength={10} maxLength={4000} required/></label>
+      <label>{t("ui.category")}<select name="category">{["Закъснение", "Гара", "Билет", "Друго"].map(value => <option key={value} value={value}>{display(value)}</option>)}</select></label>
+      <label>{t("ui.description")}<textarea name="description" rows={5} minLength={10} maxLength={4000} required/></label>
       <div className="fields">
-        <label>Номер на влака (по избор)<input name="train" maxLength={100}/></label>
-        <label>Гара (по избор)<select name="station"><option value="">Изберете гара</option>
-          {stations.value?.map(station => <option key={station.name}>{station.name}</option>)}</select></label>
+        <label>{t("ui.train-number-optional")}<input name="train" maxLength={100}/></label>
+        <label>{t("ui.station-optional")}<select name="station"><option value="">{t("ui.choose-a-station")}</option>
+          {stations.value?.map(station => <option key={station.name} value={station.name}>{display(station.name)}</option>)}</select></label>
       </div>
       {stations.error && <Notice>{stations.error}</Notice>}
       {error && <Notice>{error}</Notice>}
-      <button disabled={busy}>{busy ? "Изпращане…" : "Подай сигнал"}</button>
-      {reference && <p className="success-banner" role="status">Сигналът е получен. Номер <strong>{reference}</strong></p>}
+      <button disabled={busy}>{busy ? t("ui.sending") : t("ui.submit-report")}</button>
+      {reference && <p className="success-banner" role="status">{t("ui.report-received-reference")} <strong>{reference}</strong></p>}
     </form>
-    <h2>Моите сигнали</h2>
+    <h2>{t("ui.my-reports")}</h2>
     {reports.error ? <Notice>{reports.error}</Notice> : !reports.value ? <Loading/> :
-      reports.value.length === 0 ? <p>Все още нямате сигнали.</p> :
+      reports.value.length === 0 ? <p>{t("ui.you-have-no-reports-yet")}</p> :
       reports.value.map(item => <article className="panel prose" key={item.reference}>
-        <div className="result-meta"><Status>{reportStatuses[item.status]}</Status><span>{item.reference}</span></div>
-        <h3>{item.category}</h3><p>{item.description}</p><small>{localTime(item.created_at)}</small>
+        <div className="result-meta"><Status>{t(reportStatuses[item.status])}</Status><span>{item.reference}</span></div>
+        <h3>{display(item.category)}</h3><p>{item.description}</p><small>{localTime(item.created_at, locale)}</small>
       </article>)}
   </>;
 }
