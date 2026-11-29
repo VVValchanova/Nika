@@ -19,6 +19,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       DEMO_PAYMENTS: ${DEMO_PAYMENTS:-true}
       SECURE_COOKIES: ${SECURE_COOKIES:-false}
+      BDZ_VEHICLE_FEED_URL: ${BDZ_VEHICLE_FEED_URL:-}
+      BDZ_FEED_TERMS_URL: ${BDZ_FEED_TERMS_URL:-}
     command: ["sh", "-ec", "alembic upgrade head && python -m data.seed && exec uvicorn main:app --host 0.0.0.0"]
     depends_on:
       db:
