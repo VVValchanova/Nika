@@ -5,8 +5,8 @@ import type { Station } from "./types";
 
 export type Point = [number, number];
 export type TrainPosition = {
-  id: string; line: string; to: string; lat: number; lon: number; next: string;
-  eta: number; delay: number; speed: number; demo?: boolean; updated_at?: string;
+  id: string; lat: number; lon: number; label?: string; demo?: boolean; updated_at?: string;
+  line?: string; to?: string; next?: string; eta?: number; delay?: number; speed?: number;
 };
 
 export const countryBounds: LngLatBoundsLike = [[22.1, 41.2], [28.8, 44.28]];
@@ -25,8 +25,8 @@ export const geoLabels: { name: string; position: Point; kind?: string }[] = [
 ];
 
 export const mapColors = {
-  light: { water: "#c8e0e9", land: "#e6edf0", country: "#d9e8dc", outline: "#779a94", network: "#547a79", route: "#007789" },
-  dark: { water: "#132a3b", land: "#1a2632", country: "#27443f", outline: "#5a8a7e", network: "#78a6a3", route: "#51f3d1" },
+  light: { water: "#ded7f1", land: "#f8f3fc", country: "#ece1f8", outline: "#8b79a7", network: "#73609a", route: "#5d32bf" },
+  dark: { water: "#171128", land: "#221b38", country: "#35294e", outline: "#796698", network: "#a895cb", route: "#d9caff" },
 };
 
 export function mapStyle(): StyleSpecification {

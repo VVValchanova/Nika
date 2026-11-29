@@ -21,6 +21,7 @@ type MapProps = {
   trains?: TrainPosition[];
   route?: string[];
   selectedTrain?: string;
+  appearance?: "dark";
   onStation?: (name: string) => void;
   onTrain?: (id: string) => void;
 };
@@ -35,7 +36,7 @@ function fit(map: LibreMap, duration: number) {
 }
 
 export function RailMap({
-  stations, lines = noLines, trains = noTrains, route = noStops, selectedTrain, onStation, onTrain,
+  stations, lines = noLines, trains = noTrains, route = noStops, selectedTrain, appearance, onStation, onTrain,
 }: MapProps) {
   const root = useRef<HTMLDivElement>(null);
   const map = useRef<LibreMap | null>(null);
@@ -45,7 +46,8 @@ export function RailMap({
   const [state, setState] = useState<"loading" | "available" | "fallback">("loading");
   const [mode, setMode] = useState<"2D" | "3D">("2D");
   const [terrain, setTerrain] = useState<"idle" | "loading" | "ready" | "failed">("idle");
-  const palette = usePalette();
+  const theme = usePalette();
+  const palette = appearance ?? theme;
   const reduce = useReducedMotion();
   const network = useMemo(() => lines.map(line => routePoints(line.stops, stations)), [lines, stations]);
   const points = useMemo(() => routePoints(route, stations), [route, stations]);
@@ -168,7 +170,7 @@ export function RailMap({
       });
     }
     for (const train of trains) nodes.set("train:" + train.id, {
-      label: train.id, coordinates: position(train), kind: "train-pin",
+      label: train.label || train.id, coordinates: position(train), kind: "train-pin",
       active: selectedTrain === train.id, click: () => handlers.current.onTrain?.(train.id),
     });
     for (const [key, pin] of pins.current) {
@@ -239,7 +241,7 @@ export function RailMap({
     } else setFallbackZoom(value => Math.min(2, Math.max(1, value + direction * .25)));
   }
 
-  return <div className="rail-map" aria-label="Интерактивна карта на България" data-map-state={state}
+  return <div className="rail-map" data-map-theme={palette} aria-label="Интерактивна карта на България" data-map-state={state}
     data-map-view={state === "fallback" ? "2D" : mode} data-relief={terrain}>
     <div ref={root} className="rail-map-canvas" hidden={state === "fallback"}/>
     {state !== "available" && <FallbackMap stations={stations} trains={trains} network={network}
@@ -296,9 +298,9 @@ function FallbackMap({ stations, trains = noTrains, network, points, route = noS
       d={rings.map(polygon => polygon.map(line => pathOf(line) + "Z").join("")).join("")}/>;
   });
 
-  function pin(at: Point, label: string, kind: string, active: boolean, select?: () => void) {
+  function pin(at: Point, label: string, kind: string, active: boolean, select?: () => void, id = label) {
     const [x, y] = project(at);
-    return <button type="button" key={kind + label} className={kind} style={{ left: `${x / 7.2}%`, top: `${y / 4.24}%` }}
+    return <button type="button" key={kind + id} className={kind} style={{ left: `${x / 7.2}%`, top: `${y / 4.24}%` }}
       aria-pressed={active} data-active={active} onClick={select} aria-label={(kind === "train-pin" ? "Влак " : "Гара ") + label}>
       <span>{label}</span>
     </button>;
@@ -329,7 +331,7 @@ function FallbackMap({ stations, trains = noTrains, network, points, route = noS
         {!!points.length && <path className="fallback-route" d={pathOf(points)}/>}
       </svg>
       {stations.map(station => pin(position(station), station.name, "station-pin", route.includes(station.name), () => onStation?.(station.name)))}
-      {trains.map(train => pin(position(train), train.id, "train-pin", train.id === selectedTrain, () => onTrain?.(train.id)))}
+      {trains.map(train => pin(position(train), train.label || train.id, "train-pin", train.id === selectedTrain, () => onTrain?.(train.id), train.id))}
     </div>
   </div>;
 }
