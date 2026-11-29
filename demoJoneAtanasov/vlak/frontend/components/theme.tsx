@@ -45,7 +45,8 @@ export function ThemeControl() {
   const Icon = choice === "light" ? Sun : choice === "dark" ? Moon : Monitor;
   useEffect(() => {
     document.documentElement.dataset.theme = palette;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", palette === "dark" ? "#0B1117" : "#F4F8FB");
+    const canvas = getComputedStyle(document.documentElement).getPropertyValue("--canvas").trim();
+    if (canvas) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", canvas);
   }, [palette]);
   return <label className="theme-control">
     <Icon size={17} aria-hidden="true"/>

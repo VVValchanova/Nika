@@ -1,61 +1,5 @@
-:root {
-  --ink: #102235;
-  --muted: #475e71;
-  --navy: #0b1117;
-  --cyan: #007e91;
-  --cyan-bright: #51f3d1;
-  --cyan-soft: #dff3f5;
-  --paper: #f4f8fb;
-  --white: #fff;
-  --surface-raised: #edf4f8;
-  --border: #d3e0e8;
-  --field-border: #91aaba;
-  --accent: #007e91;
-  --action: #006d80;
-  --action-hover: #005768;
-  --action-text: #fff;
-  --focus: #00798a;
-  --link: #006c80;
-  --action-disabled: #e1eaf0;
-  --shadow: 0 16px 40px #163b4a15;
-  --chrome-bg: #fff;
-  --chrome-text: #102235;
-  --chrome-active: #e2f4f4;
-  --map-scrim: #f4f8fbdd;
-  font-variant-numeric: tabular-nums;
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f4f8fb;
-  --muted: #afc3d4;
-  --navy: #0b1117;
-  --cyan: #62e7e3;
-  --cyan-soft: #153b43;
-  --paper: #0b1117;
-  --white: #151e28;
-  --surface-raised: #1b2936;
-  --border: #314453;
-  --field-border: #60778b;
-  --accent: #00bdf2;
-  --action: linear-gradient(110deg, #00bdf2, #51f3d1);
-  --action-hover: linear-gradient(110deg, #36cef8, #7bffe2);
-  --action-text: #071d27;
-  --focus: #51f3d1;
-  --link: #7cf3e6;
-  --action-disabled: #263846;
-  --amber: #ffda8a;
-  --amber-soft: #392a16;
-  --good: #9cf4cc;
-  --good-soft: #17372f;
-  --bad: #ffbbc2;
-  --bad-soft: #40252e;
-  --shadow: 0 16px 40px #0004;
-  --chrome-bg: #111923;
-  --chrome-text: #f4f8fb;
-  --chrome-active: #1c3948;
-  --map-scrim: #0b1117e8;
-}
+:root { font-variant-numeric: tabular-nums; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 html { background: var(--paper); }
 body { background: var(--paper); transition: background-color .24s, color .24s; }
@@ -102,8 +46,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .theme-control select { min-height: 39px; font-size: .82rem; padding: .3rem .42rem .3rem 1.85rem; border-color: var(--border); }
 .content { max-width: 1400px; padding: 2rem clamp(1.5rem, 4vw, 3.2rem) 3.2rem; }
 .link-list a + a { border-color: var(--border); }
-.link-list a:hover, .home-links a:hover { background: var(--cyan-soft); }
-.home-links a { background: var(--white); }
+.link-list a:hover { background: var(--cyan-soft); }
 .ticket-qr { background: #fff; border-radius: 12px; }
 .ticket-qr code { color: #102235; }
 .bottom-nav { background: var(--chrome-bg); color: var(--chrome-text); border-top-color: var(--border); }

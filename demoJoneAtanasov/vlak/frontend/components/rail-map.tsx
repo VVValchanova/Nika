@@ -66,7 +66,7 @@ export function RailMap({
       module.setWorkerUrl("/map/runtime/maplibre-gl-worker.mjs?v=" + module.getVersion());
       mapModule.current = module;
       scene = new module.Map({
-        container: element, style: mapStyle(), center: [25.45, 42.8], zoom: 6,
+        container: element, style: mapStyle(mapColors(element)), center: [25.45, 42.8], zoom: 6,
         minZoom: 4, maxZoom: 12, maxPitch: 0, maxBounds: [[16, 36], [35, 49]],
         scrollZoom: false, dragRotate: false, pitchWithRotate: false, attributionControl: false,
       });
@@ -106,8 +106,8 @@ export function RailMap({
 
   useEffect(() => {
     const scene = map.current;
-    if (state !== "available" || !scene) return;
-    const colors = mapColors[palette];
+    if (state !== "available" || !scene || !root.current) return;
+    const colors = mapColors(root.current);
     scene.setPaintProperty("water", "background-color", colors.water);
     scene.setPaintProperty("land", "fill-color", colors.land);
     scene.setPaintProperty("bulgaria", "fill-color", colors.country);
@@ -147,8 +147,8 @@ export function RailMap({
     let frame: number;
     const start = performance.now();
     function draw(now: number) {
-      const progress = Math.min(1, (now - start) / 440);
-      source.setData(lineData([partialRoute(points, progress)]));
+      const progress = Math.min(1, (now - start) / 270);
+      source.setData(lineData([partialRoute(points, 1 - (1 - progress) ** 2)]));
       if (progress < 1) frame = requestAnimationFrame(draw);
     }
     frame = requestAnimationFrame(draw);

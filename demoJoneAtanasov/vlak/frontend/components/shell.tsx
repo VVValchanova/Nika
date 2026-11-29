@@ -6,7 +6,7 @@ import {
   Clock3, Ellipsis, House, Radar, Ticket,
   TrainFront, UserRound,
 } from "lucide-react";
-import { MotionConfig, motion } from "motion/react";
+import { MotionConfig } from "motion/react";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, ApiError } from "../lib/api";
 import type { Profile } from "../lib/types";
@@ -75,9 +75,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="workspace">
         {offline && <div className="offline" role="status">Няма интернет връзка. Покупката и проверката изискват връзка.</div>}
         <main id="content" className="content" tabIndex={-1}>
-          <motion.div key={pathname} initial={{ opacity: 0.7 }} animate={{ opacity: 1 }} transition={{ duration: .18 }}>
-            {children}
-          </motion.div>
+          {children}
         </main>
       </div>
       <nav className="bottom-nav" aria-label="Мобилна навигация">{main.map(link)}</nav>
