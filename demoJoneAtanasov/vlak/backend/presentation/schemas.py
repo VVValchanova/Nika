@@ -81,3 +81,4 @@ class ScheduleForm(BaseModel):
 
 class Ask(BaseModel):
     text: str = Field(min_length=1, max_length=1500)
+    locale: Literal["bg", "en"] = "bg"
