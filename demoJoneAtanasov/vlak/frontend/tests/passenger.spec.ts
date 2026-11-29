@@ -139,7 +139,7 @@ for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Накъде пътувате?" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Следваща спирка/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "Намери влак" })).toBeEnabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await expect(page.getByRole("navigation", { name: width < 900 ? "Мобилна навигация" : "Основна навигация" })).toBeVisible();

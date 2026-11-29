@@ -4,6 +4,7 @@ import "@fontsource-variable/manrope";
 import "./globals.css";
 import "./identity.css";
 import "./planner.css";
+import "./express.css";
 import { themeScript } from "../lib/theme-script";
 import { Shell } from "../components/shell";
 import { Pwa } from "../components/pwa";
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  width: "device-width", initialScale: 1, themeColor: "#0d2136", viewportFit: "cover",
+  width: "device-width", initialScale: 1, themeColor: "#191429", viewportFit: "cover",
 };
 
 export default function Root({ children }: { children: ReactNode }) {

@@ -3,7 +3,7 @@
 import { MapPin, Route, TrainFront } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { localDate } from "../lib/api";
 import type { Line, Station, Trip } from "../lib/types";
 import { PlannerFields, type JourneyDraft, type StationField } from "./planner-fields";
@@ -15,7 +15,7 @@ const defaultStations: Station[] = [];
 const defaultLines: Line[] = [];
 const noRoute: string[] = [];
 
-export function HomePlanner() {
+export function HomePlanner({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [draft, setDraft] = useState<JourneyDraft>({ from: "София", to: "Бургас", day: "" });
   const [active, setActive] = useState<StationField>("to");
@@ -41,7 +41,8 @@ export function HomePlanner() {
   }
 
   return <div className="planner-grid">
-    <section className="panel planner-panel" aria-labelledby="planner-title">
+    {children}
+    <section id="trip-planner" className="panel planner-panel" tabIndex={-1} aria-labelledby="planner-title">
       <div className="planner-heading"><Route size={23} aria-hidden="true"/><h2 id="planner-title">Планирай пътуване</h2></div>
       <PlannerFields draft={draft} stations={stations.value} onChange={setDraft} onFocus={setActive} onSearch={search} stacked/>
       {stations.error && <Notice>{stations.error}</Notice>}
