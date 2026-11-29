@@ -1,5 +1,4 @@
 import type { Map, MapSourceDataEvent, RasterDEMSourceSpecification, ErrorEvent } from "maplibre-gl";
-import type { Palette } from "../components/theme";
 
 const sourceId = "elevation";
 const tileUrl = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
@@ -9,11 +8,11 @@ const raster: RasterDEMSourceSpecification = {
 };
 const exaggeration = 1.6;
 
-export function paintRelief(map: Map, palette: Palette) {
+export function paintRelief(map: Map) {
   if (!map.getLayer(reliefId)) return;
-  map.setPaintProperty(reliefId, "hillshade-shadow-color", palette === "dark" ? "#0a171c" : "#58776a");
-  map.setPaintProperty(reliefId, "hillshade-highlight-color", palette === "dark" ? "#9bcdb3" : "#fafae7");
-  map.setPaintProperty(reliefId, "hillshade-accent-color", palette === "dark" ? "#142d30" : "#6c8575");
+  map.setPaintProperty(reliefId, "hillshade-shadow-color", "#516789");
+  map.setPaintProperty(reliefId, "hillshade-highlight-color", "#f6f8ff");
+  map.setPaintProperty(reliefId, "hillshade-accent-color", "#7186a9");
 }
 
 export function enableRelief(map: Map, reduce: boolean, onReady: () => void, onFailure: () => void) {

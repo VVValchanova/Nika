@@ -1,7 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "./locale";
+
+import Link from "./locale";
+import { useRouter } from "./locale";
+import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { api, message } from "../lib/api";
 import type { Profile } from "../lib/types";
@@ -9,6 +12,7 @@ import { Heading, Notice } from "./shared";
 import { useSession } from "./shell";
 
 export function Auth({ register = false }: { register?: boolean }) {
+  const t = useTranslations();
   const router = useRouter();
   const query = useSearchParams();
   const { setUser } = useSession();
@@ -36,17 +40,17 @@ export function Auth({ register = false }: { register?: boolean }) {
   }
 
   return <>
-    <Heading title={register ? "Регистрация" : "Вход"}>{register ? "Създайте акаунт в Nika." : "Отворете профила и билетите си."}</Heading>
+    <Heading title={register ? t("ui.register") : t("ui.sign-in")}>{register ? t("ui.create-a-nika-account") : t("ui.open-your-profile-and-tickets")}</Heading>
     <form className="panel form narrow" onSubmit={submit}>
-      {register && <label>Име<input name="name" required maxLength={100} autoComplete="name"/></label>}
-      <label>Имейл<input type="email" name="email" required maxLength={254} autoComplete="email"/></label>
-      <label>Парола<input type="password" name="password" required minLength={register ? 12 : undefined} maxLength={128}
+      {register && <label>{t("ui.name")}<input name="name" required maxLength={100} autoComplete="name"/></label>}
+      <label>{t("ui.email")}<input type="email" name="email" required maxLength={254} autoComplete="email"/></label>
+      <label>{t("ui.password")}<input type="password" name="password" required minLength={register ? 12 : undefined} maxLength={128}
         autoComplete={register ? "new-password" : "current-password"}/></label>
-      {register && <small>Използвайте поне 12 знака.</small>}
+      {register && <small>{t("ui.use-at-least-12-characters")}</small>}
       {error && <Notice>{error}</Notice>}
-      <button disabled={busy}>{busy ? "Изчакайте…" : register ? "Създай акаунт" : "Влез"}</button>
+      <button disabled={busy}>{busy ? t("ui.please-wait") : register ? t("ui.create-account") : t("ui.sign-in-175")}</button>
       <Link href={(register ? "/login" : "/register") + "?next=" + encodeURIComponent(next)}>
-        {register ? "Вече имате акаунт? Влезте" : "Нов пътник? Регистрация"}
+        {register ? t("ui.already-have-an-account-sign") : t("ui.new-passenger-register")}
       </Link>
     </form>
   </>;

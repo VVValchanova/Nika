@@ -1,5 +1,4 @@
 :root { font-variant-numeric: tabular-nums; }
-:root[data-theme="dark"] { color-scheme: dark; }
 
 html { background: var(--paper); }
 body { background: var(--paper); transition: background-color .24s, color .24s; }

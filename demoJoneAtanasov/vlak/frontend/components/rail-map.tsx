@@ -1,5 +1,7 @@
 "use client";
 
+import { useRailCopy, useTranslations } from "./locale";
+
 import { Compass, Expand, Minus, Mountain, Plus } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, Map as LibreMap, Marker } from "maplibre-gl";
@@ -9,7 +11,6 @@ import { bulgaria, countries, countryBounds, geoLabels, interpolate, lineData, m
   position, routePoints, type Point, type TrainPosition } from "../lib/rail-map";
 import type { Line, Station } from "../lib/types";
 import { enableRelief, paintRelief, returnToFlat } from "../lib/terrain";
-import { usePalette } from "./theme";
 
 const noTrains: TrainPosition[] = [];
 const noStops: string[] = [];
@@ -21,7 +22,6 @@ type MapProps = {
   trains?: TrainPosition[];
   route?: string[];
   selectedTrain?: string;
-  appearance?: "dark";
   onStation?: (name: string) => void;
   onTrain?: (id: string) => void;
 };
@@ -36,8 +36,10 @@ function fit(map: LibreMap, duration: number) {
 }
 
 export function RailMap({
-  stations, lines = noLines, trains = noTrains, route = noStops, selectedTrain, appearance, onStation, onTrain,
+  stations, lines = noLines, trains = noTrains, route = noStops, selectedTrain, onStation, onTrain,
 }: MapProps) {
+  const t = useTranslations();
+  const display = useRailCopy();
   const root = useRef<HTMLDivElement>(null);
   const map = useRef<LibreMap | null>(null);
   const mapModule = useRef<typeof import("maplibre-gl") | null>(null);
@@ -46,8 +48,7 @@ export function RailMap({
   const [state, setState] = useState<"loading" | "available" | "fallback">("loading");
   const [mode, setMode] = useState<"2D" | "3D">("2D");
   const [terrain, setTerrain] = useState<"idle" | "loading" | "ready" | "failed">("idle");
-  const theme = usePalette();
-  const palette = appearance ?? theme;
+  const palette = "light";
   const reduce = useReducedMotion();
   const network = useMemo(() => lines.map(line => routePoints(line.stops, stations)), [lines, stations]);
   const points = useMemo(() => routePoints(route, stations), [route, stations]);
@@ -79,7 +80,6 @@ export function RailMap({
         element.dataset.zoom = scene.getZoom().toFixed(3);
         element.dataset.pitch = scene.getPitch().toFixed(1);
       });
-      scene.getCanvas().setAttribute("aria-label", "Панорама на България. Използвайте стрелките за местене.");
       const observer = new ResizeObserver(() => scene?.resize());
       observer.observe(element);
       scene.once("remove", () => observer.disconnect());
@@ -105,6 +105,10 @@ export function RailMap({
   }, []);
 
   useEffect(() => {
+    if (state === "available") map.current?.getCanvas().setAttribute("aria-label", t("ui.map-of-bulgaria-use-the"));
+  }, [state, t]);
+
+  useEffect(() => {
     const scene = map.current;
     if (state !== "available" || !scene || !root.current) return;
     const colors = mapColors(root.current);
@@ -114,8 +118,8 @@ export function RailMap({
     scene.setPaintProperty("border", "line-color", colors.outline);
     scene.setPaintProperty("network", "line-color", colors.network);
     scene.setPaintProperty("route", "line-color", colors.route);
-    paintRelief(scene, palette);
-  }, [palette, state, terrain]);
+    paintRelief(scene);
+  }, [state, terrain]);
 
   useEffect(() => {
     const scene = map.current;
@@ -184,11 +188,9 @@ export function RailMap({
       if (!pin) {
         const element = document.createElement(data.click ? "button" : "span");
         const caption = document.createElement("span");
-        caption.textContent = data.label;
         element.append(caption);
         if (data.click) {
           element.setAttribute("type", "button");
-          element.setAttribute("aria-label", data.kind === "train-pin" ? "Влак " + data.label : "Гара " + data.label);
           element.addEventListener("click", event => { event.stopPropagation(); data.click?.(); });
         }
         const marker = new library.Marker({ element, pitchAlignment: "viewport", anchor: "center" })
@@ -198,7 +200,12 @@ export function RailMap({
       }
       pin.element.className = "maplibregl-marker " + data.kind;
       pin.element.dataset.active = String(Boolean(data.active));
-      if (data.click) pin.element.setAttribute("aria-pressed", String(Boolean(data.active)));
+      const label = display(data.label);
+      pin.element.firstElementChild!.textContent = label;
+      if (data.click) {
+        pin.element.setAttribute("aria-label", (data.kind === "train-pin" ? t("ui.train") : t("ui.station-227")) + label);
+        pin.element.setAttribute("aria-pressed", String(Boolean(data.active)));
+      }
       if (data.stop !== undefined) pin.element.style.setProperty("--stop-delay", `${Math.min(7, data.stop) * 52}ms`);
       if (data.coordinates[0] !== pin.target[0] || data.coordinates[1] !== pin.target[1]) {
         const moving = pin;
@@ -217,7 +224,7 @@ export function RailMap({
         }
       }
     }
-  }, [route, stations, trains, selectedTrain, state, reduce]);
+  }, [route, stations, trains, selectedTrain, state, reduce, t, display]);
 
   const target = useRef<Point | null>(null);
   useEffect(() => {
@@ -241,27 +248,27 @@ export function RailMap({
     } else setFallbackZoom(value => Math.min(2, Math.max(1, value + direction * .25)));
   }
 
-  return <div className="rail-map" data-map-theme={palette} aria-label="Интерактивна карта на България" data-map-state={state}
+  return <div className="rail-map" data-map-theme={palette} aria-label={t("ui.interactive-map-of-bulgaria")} data-map-state={state}
     data-map-view={state === "fallback" ? "2D" : mode} data-relief={terrain}>
     <div ref={root} className="rail-map-canvas" hidden={state === "fallback"}/>
     {state !== "available" && <FallbackMap stations={stations} trains={trains} network={network}
       points={points} route={route} selectedTrain={selectedTrain} zoom={fallbackZoom}
       offset={fallbackOffset} onPan={setFallbackOffset}
       onStation={onStation} onTrain={onTrain}/>}
-    <div className="map-overlay-controls" aria-label="Контроли на картата">
+    <div className="map-overlay-controls" aria-label={t("ui.map-controls")}>
       <button className="map-tool" type="button" onClick={() => {
         if (state === "available" && map.current) fit(map.current, reduce ? 0 : 400);
         else { setFallbackZoom(1); setFallbackOffset([0, 0]); }
-      }} title="Покажи цяла България" aria-label="Покажи цяла България"><Expand size={17} aria-hidden="true"/></button>
-      <button className="map-tool" aria-label="Увеличи" type="button" onClick={() => changeZoom(1)}><Plus size={17} aria-hidden="true"/></button>
-      <button className="map-tool" aria-label="Намали" type="button" onClick={() => changeZoom(-1)}><Minus size={17} aria-hidden="true"/></button>
-      {mode === "3D" && state === "available" && <button className="map-tool" type="button" aria-label="Завърти картата"
+      }} title={t("ui.show-all-of-bulgaria")} aria-label={t("ui.show-all-of-bulgaria")}><Expand size={17} aria-hidden="true"/></button>
+      <button className="map-tool" aria-label={t("ui.zoom-in")} type="button" onClick={() => changeZoom(1)}><Plus size={17} aria-hidden="true"/></button>
+      <button className="map-tool" aria-label={t("ui.zoom-out")} type="button" onClick={() => changeZoom(-1)}><Minus size={17} aria-hidden="true"/></button>
+      {mode === "3D" && state === "available" && <button className="map-tool" type="button" aria-label={t("ui.rotate-map")}
         onClick={() => {
           const scene = map.current;
           if (scene) scene.easeTo({ bearing: scene.getBearing() + 30, duration: reduce ? 0 : 430 });
         }}><Compass size={18} aria-hidden="true"/></button>}
     </div>
-    <div className="map-mode" role="group" aria-label="Изглед на картата">
+    <div className="map-mode" role="group" aria-label={t("ui.map-view")}>
       {(["2D", "3D"] as const).map(view => <button className="secondary" type="button" key={view}
         aria-pressed={view === (state === "fallback" ? "2D" : mode)} disabled={state === "loading"}
         onClick={() => {
@@ -271,9 +278,9 @@ export function RailMap({
           setMode(view);
         }}>{view}</button>)}
     </div>
-    {(terrain === "failed" || state === "fallback") && <p className="map-feedback" role="status">3D релефът е недостъпен. Показваме 2D карта.</p>}
-    {mode === "3D" && terrain === "loading" && <p className="map-feedback" role="status"><Mountain size={14} aria-hidden="true"/> Зареждане на релефа…</p>}
-    {route.length >= 2 && <div className="map-route-key"><i/> Схематичен маршрут</div>}
+    {(terrain === "failed" || state === "fallback") && <p className="map-feedback" role="status">{t("ui.3d-terrain-is-unavailable-showing")}</p>}
+    {mode === "3D" && terrain === "loading" && <p className="map-feedback" role="status"><Mountain size={14} aria-hidden="true"/> {t("ui.loading-terrain")}</p>}
+    {route.length >= 2 && <div className="map-route-key"><i/> {t("ui.schematic-route")}</div>}
     <div className="map-attribution"><a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a>
       <span aria-hidden="true"> · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
       {mode === "3D" && state === "available" && <> · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer">Mapzen / AWS</a></>}</div>
@@ -291,6 +298,8 @@ function pathOf(points: number[][]) {
 
 function FallbackMap({ stations, trains = noTrains, network, points, route = noStops, selectedTrain, zoom, onStation, onTrain, offset, onPan }:
   Omit<MapProps, "lines"> & { network: Point[][]; points: Point[]; zoom: number; offset: Point; onPan: (point: Point) => void }) {
+  const t = useTranslations();
+  const display = useRailCopy();
   const origin = useRef<{ pointer: Point; offset: Point } | null>(null);
   const shapes = countries.features.map(feature => {
     const rings = feature.geometry.type === "Polygon" ? [feature.geometry.coordinates] : feature.geometry.coordinates;
@@ -301,12 +310,12 @@ function FallbackMap({ stations, trains = noTrains, network, points, route = noS
   function pin(at: Point, label: string, kind: string, active: boolean, select?: () => void, id = label) {
     const [x, y] = project(at);
     return <button type="button" key={kind + id} className={kind} style={{ left: `${x / 7.2}%`, top: `${y / 4.24}%` }}
-      aria-pressed={active} data-active={active} onClick={select} aria-label={(kind === "train-pin" ? "Влак " : "Гара ") + label}>
-      <span>{label}</span>
+      aria-pressed={active} data-active={active} onClick={select} aria-label={(kind === "train-pin" ? t("ui.train") : t("ui.station-227")) + display(label)}>
+      <span>{display(label)}</span>
     </button>;
   }
 
-  return <div className="map-fallback" role="region" aria-label="Резервна 2D карта" tabIndex={0}
+  return <div className="map-fallback" role="region" aria-label={t("ui.fallback-2d-map")} tabIndex={0}
     onKeyDown={event => {
       if (event.target !== event.currentTarget) return;
       const offsets: Record<string, Point> = { ArrowLeft: [28, 0], ArrowRight: [-28, 0], ArrowUp: [0, 28], ArrowDown: [0, -28] };

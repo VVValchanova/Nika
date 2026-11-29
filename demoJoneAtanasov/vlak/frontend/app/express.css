@@ -1,35 +1,38 @@
 :root {
-  --canvas: #f4f5ef;
-  --surface-1: #fffef9;
-  --surface-2: #edf1e9;
-  --surface-3: #e0ebe5;
-  --text: #172922;
-  --text-muted: #455c51;
-  --text-subtle: #546b61;
-  --line: #c5d2c9;
-  --line-strong: #6a8678;
-  --signal: #006450;
-  --signal-hover: #004c3d;
-  --signal-ink: #fffef9;
-  --signal-tint: #d0e9dd;
-  --good: #126145;
-  --good-soft: #d7efe0;
-  --amber: #704600;
-  --amber-soft: #fff0ca;
-  --bad: #982e3a;
-  --bad-soft: #fae4e4;
-  --map-water: #cbdedb;
-  --map-land: #e7ede5;
-  --map-country: #dce8de;
-  --map-edge: #728b83;
-  --map-network: #526e64;
-  --map-route: #005c53;
-  --map-chrome: #fcfef7;
-  --map-text: #193b35;
-  --marker-face: #ebf5eb;
-  --marker-selected: #83f1de;
-  --shadow: 0 8px 20px #132f2114;
-  --radius: 12px;
+  color-scheme: light;
+  --display-font: "Montserrat Variable", "Manrope Variable", system-ui, sans-serif;
+  --bright-blue: #2f6bff;
+  --canvas: #868ca3;
+  --surface-1: #ffffff;
+  --surface-2: #f2f4f8;
+  --surface-3: #e6ebf5;
+  --text: #2b2f3a;
+  --text-muted: #505968;
+  --text-subtle: #566171;
+  --line: #d4dbe7;
+  --line-strong: #74839b;
+  --signal: #1b55c9;
+  --signal-hover: #0b3a8c;
+  --signal-ink: #ffffff;
+  --signal-tint: #e4edff;
+  --good: #0b3a8c;
+  --good-soft: #e5edfa;
+  --amber: #263b67;
+  --amber-soft: #e7ecf7;
+  --bad: #263249;
+  --bad-soft: #e9edf5;
+  --map-water: #d7e0f1;
+  --map-land: #ebeff7;
+  --map-country: #e3eaf6;
+  --map-edge: #7a8da9;
+  --map-network: #537397;
+  --map-route: #1b55c9;
+  --map-chrome: #ffffff;
+  --map-text: #18325c;
+  --marker-face: #edf3ff;
+  --marker-selected: #bbd1ff;
+  --shadow: 0 8px 20px #141e3c2e;
+  --radius: 8px;
   --ease: cubic-bezier(.18, .8, .25, 1);
   --ink: var(--text);
   --muted: var(--text-muted);
@@ -38,7 +41,7 @@
   --surface-raised: var(--surface-2);
   --border: var(--line);
   --field-border: var(--line-strong);
-  --navy: var(--canvas);
+  --navy: #0b3a8c;
   --cyan: var(--signal);
   --cyan-bright: var(--signal);
   --cyan-soft: var(--signal-tint);
@@ -49,48 +52,70 @@
   --action-disabled: var(--surface-3);
   --focus: var(--signal);
   --link: var(--signal);
-  --chrome-bg: var(--surface-1);
+  --chrome-bg: #8e93a5;
   --chrome-text: var(--text);
   --chrome-active: var(--signal-tint);
   --map-scrim: var(--surface-1);
 }
-:root[data-theme="dark"] {
-  --canvas: #0a1114;
-  --surface-1: #101a1e;
-  --surface-2: #142429;
-  --surface-3: #1c3035;
-  --text: #edf6f3;
-  --text-muted: #acbfbf;
-  --text-subtle: #9eafb0;
-  --line: #2a4248;
-  --line-strong: #5d7c81;
-  --signal: #64efdf;
-  --signal-hover: #9ef9ec;
-  --signal-ink: #082724;
-  --signal-tint: #1c3d3d;
-  --good: #a1efba;
-  --good-soft: #163622;
-  --amber: #ffd68a;
-  --amber-soft: #3c2d17;
-  --bad: #ffc4c6;
-  --bad-soft: #44272b;
-  --map-water: #0b191f;
-  --map-land: #13252a;
-  --map-country: #213a3d;
-  --map-edge: #577c7b;
-  --map-network: #729f9b;
-  --map-route: #75f7e7;
-  --map-chrome: #111e23;
-  --map-text: #e7f7f4;
-  --shadow: 0 8px 18px #0003;
-}
 ::selection { background: var(--signal-tint); color: var(--text); }
 a { text-underline-offset: .18em; }
-.masthead .brand-icon { border-radius: 8px; }
+.masthead .brand { background: var(--navy); color: var(--surface-1); border-radius: 7px; padding: 5px 10px 5px 5px; }
+.masthead .brand-icon { background: transparent; color: inherit; border-radius: 8px; width: 30px; height: 30px; margin: 0; }
+.masthead .brand:focus-visible { outline-color: var(--surface-1); }
+.masthead .desktop-nav a, .masthead .account-link { color: #121c34; }
+.masthead .desktop-nav a[aria-current="page"] { outline: 1px solid var(--line); color: var(--navy); }
 .masthead .desktop-nav a[aria-current="page"] { border-radius: 8px; }
-.masthead .theme-control select { min-height: 44px; }
+.masthead-inner { gap: clamp(8px, 1.3vw, 20px); }
+.rail-edition { display: grid; gap: 1px; color: #121c34; font-size: 11px; text-transform: uppercase; letter-spacing: .055em; margin-right: auto; }
+.rail-edition > span { font-weight: 700; }
+.language-control { display: inline-flex; align-items: stretch; background: var(--surface-1); border-radius: 8px; }
+.language-control button { min-height: 44px; min-width: 44px; padding: 5px 7px; border: none; background: transparent; color: var(--text-muted); border-radius: 7px; font-size: .78rem; }
+.language-control button[aria-pressed="true"] { background: var(--signal-tint); color: var(--signal); font-weight: 850; }
+.language-control button:hover { background: var(--surface-3); }
+.bottom-nav { background: var(--surface-1); }
+.chat-launcher { z-index: 21; }
 .panel { box-shadow: none; border-radius: var(--radius); }
 .heading h1 { letter-spacing: -.035em; font-size: clamp(2rem, 4vw, 3.5rem); }
+.content { max-width: 1480px; padding-inline: clamp(12px, 2.5vw, 38px); }
+.profile-hero, .profile-section { margin: 0 0 18px; border: 0; padding: clamp(18px, 2.35vw, 36px); background: linear-gradient(180deg,var(--surface-1),var(--surface-2)); box-shadow: var(--shadow); }
+.profile-hero { display: grid; grid-template-columns: minmax(225px,.85fr) minmax(0,2.15fr); grid-template-rows: auto 1fr; gap: 20px clamp(14px, 3vw, 45px); overflow: hidden; }
+.profile-label { display: flex; align-items: center; min-width: 0; gap: 12px; }
+.profile-number { color: var(--signal); font-size: clamp(2.35rem, 3.6vw, 3.2rem); line-height: 1; font-weight: 600; }
+.profile-hero .profile-label h2, .profile-section .profile-label h2, .profile-label div > span { display: block; font-size: .72rem; line-height: 1.35; letter-spacing: .06em; text-transform: uppercase; }
+.profile-label h2 { color: var(--navy); font-weight: 850; margin: 0; }
+.profile-label div > span { color: var(--text-muted); margin-top: 2px; }
+.profile-facts { grid-column: 1; align-self: end; }
+.profile-facts h1 { margin: 0; color: var(--navy); font-size: clamp(1.6rem, 2.5vw, 2.6rem); line-height: 1.09; letter-spacing: -.035em; text-wrap: balance; }
+.profile-facts p { margin: 8px 0 14px; max-width: 33ch; color: var(--text-muted); }
+.profile-meta { display: grid; gap: 7px; max-width: 290px; }
+.profile-meta > div { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-1); }
+.profile-icon { width: 33px; height: 33px; display: grid; place-items: center; border-radius: 50%; background: var(--signal); color: var(--signal-ink); }
+.profile-meta small { display: block; color: var(--text-muted); font-size: .72rem; }
+.profile-meta strong { color: var(--navy); line-height: 1; }
+.profile-cta { margin-top: 14px; min-height: 44px; }
+.profile-render { grid-column: 2; grid-row: 1 / span 2; position: relative; align-self: stretch; display: grid; align-content: end; isolation: isolate; margin: 0; padding: 8% 0 0; min-width: 0; }
+.profile-display { position: absolute; z-index: -1; top: 3%; left: 1%; color: var(--signal); font: italic 820 clamp(52px, 8.25vw, 130px)/.95 var(--display-font); letter-spacing: -.035em; white-space: nowrap; }
+.profile-render img { width: 100%; height: auto; margin: 0; display: block; }
+.profile-render figcaption { text-align: end; margin-top: 5px; color: var(--text-muted); font-size: .72rem; }
+.profile-section > .profile-label { margin-bottom: 16px; }
+.nika-home .travel-board { margin-top: 0; }
+.nika-home .route-map-panel { background: var(--surface-1); }
+.nika-home .find-train:disabled { color: var(--text-muted); }
+.rail-map .map-mode button.secondary { background: var(--surface-1); color: var(--text); }
+.rail-map .map-mode button.secondary[aria-pressed="true"] { background: var(--signal-tint); color: var(--navy); }
+#trip-planner { scroll-margin-top: 94px; }
+
+@media (max-width: 1060px) {
+  .rail-edition { display: none; }
+}
+@media (max-width: 767px) {
+  .profile-hero { grid-template-columns: minmax(0,1fr); grid-template-rows: auto; gap: 14px; }
+  .profile-render { grid-column: 1; grid-row: 2; padding-top: 11%; min-height: 0; }
+  .profile-display { top: 0; font-size: clamp(38px, 10vw, 75px); }
+  .profile-facts { grid-row: 3; }
+  .profile-meta { grid-template-columns: repeat(2, minmax(0,1fr)); max-width: 100%; }
+  .profile-facts p { max-width: 48ch; }
+}
 
 .route-workspace {
   display: grid;

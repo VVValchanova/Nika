@@ -1,5 +1,7 @@
 "use client";
 
+import { useRailCopy, useTranslations } from "./locale";
+
 import { ArrowLeftRight, CalendarDays, MapPin, Search } from "lucide-react";
 import { useAnimate, useReducedMotion } from "motion/react";
 import type { FormEvent } from "react";
@@ -18,6 +20,8 @@ type Props = {
 };
 
 export function PlannerFields({ draft, stations, onChange, onFocus, onSearch, stacked }: Props) {
+  const t = useTranslations();
+  const display = useRailCopy();
   const [scope, animate] = useAnimate<HTMLFormElement>();
   const reduced = useReducedMotion();
   const options = Array.from(new Set(stations?.map(station => station.name) ?? [draft.from, draft.to]));
@@ -35,22 +39,22 @@ export function PlannerFields({ draft, stations, onChange, onFocus, onSearch, st
   }
 
   return <form ref={scope} className={stacked ? "planner-form" : "search-form planner-inline"} onSubmit={onSearch}>
-    <label data-station="from">От<div className="input-icon"><MapPin size={17} aria-hidden="true"/>
-      <select name="a" aria-label="От" value={draft.from} onFocus={() => onFocus?.("from")}
+    <label data-station="from">{t("ui.from")}<div className="input-icon"><MapPin size={17} aria-hidden="true"/>
+      <select name="a" aria-label={t("ui.from")} value={draft.from} onFocus={() => onFocus?.("from")}
         onChange={event => onChange({ ...draft, from: event.target.value })}>
-        {options.map(name => <option key={name}>{name}</option>)}
+        {options.map(name => <option key={name} value={name}>{display(name)}</option>)}
       </select></div></label>
-    <button className="swap secondary" type="button" aria-label="Размени гарите" onClick={swap}>
+    <button className="swap secondary" type="button" aria-label={t("ui.swap-stations")} onClick={swap}>
       <ArrowLeftRight size={19} aria-hidden="true"/>
     </button>
-    <label data-station="to">До<div className="input-icon"><MapPin size={17} aria-hidden="true"/>
-      <select name="b" aria-label="До" value={draft.to} onFocus={() => onFocus?.("to")}
+    <label data-station="to">{t("ui.to-189")}<div className="input-icon"><MapPin size={17} aria-hidden="true"/>
+      <select name="b" aria-label={t("ui.to-189")} value={draft.to} onFocus={() => onFocus?.("to")}
         onChange={event => onChange({ ...draft, to: event.target.value })}>
-        {options.map(name => <option key={name}>{name}</option>)}
+        {options.map(name => <option key={name} value={name}>{display(name)}</option>)}
       </select></div></label>
-    <label>Дата<div className="input-icon"><CalendarDays size={17} aria-hidden="true"/>
-      <input name="date" aria-label="Дата" type="date" value={draft.day} onChange={event => onChange({ ...draft, day: event.target.value })}/>
+    <label>{t("ui.date")}<div className="input-icon"><CalendarDays size={17} aria-hidden="true"/>
+      <input name="date" aria-label={t("ui.date")} type="date" value={draft.day} onChange={event => onChange({ ...draft, day: event.target.value })}/>
     </div></label>
-    <button className="find-train" disabled={draft.from === draft.to || !stations}><Search size={19} aria-hidden="true"/>Намери влак</button>
+    <button className="find-train" disabled={draft.from === draft.to || !stations}><Search size={19} aria-hidden="true"/>{t("ui.find-a-train-224")}</button>
   </form>;
 }

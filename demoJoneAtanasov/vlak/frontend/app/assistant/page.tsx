@@ -1,9 +1,14 @@
+"use client";
+
+import { useTranslations } from "../../components/locale";
+
 import { PassengerChat } from "../../components/passenger-chat";
 import { Heading } from "../../components/shared";
 
 export default function Page() {
+  const t = useTranslations();
   return <>
-    <Heading title="Помощник Nika">Демо разписания, билети и проследяване на влакове.</Heading>
-    <section className="chat-page panel" aria-label="Помощник Nika"><PassengerChat/></section>
+    <Heading title={t("ui.nika-assistant")}>{t("ui.demo-timetables-tickets-and-train")}</Heading>
+    <section className="chat-page panel" aria-label={t("ui.nika-assistant")}><PassengerChat/></section>
   </>;
 }

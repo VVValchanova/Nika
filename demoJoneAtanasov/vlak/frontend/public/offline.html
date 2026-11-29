@@ -2,23 +2,29 @@
 <html lang="bg">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0a1114">
+<meta name="theme-color" content="#8e93a5">
 <title>Nika · Няма връзка</title>
-<script>
-try {
-  const choice = localStorage.getItem("vlak-appearance");
-  const dark = choice === "dark" || choice !== "light" && matchMedia("(prefers-color-scheme: dark)").matches;
-  if (dark) document.documentElement.dataset.theme = "dark";
-} catch {}
-</script>
 <style>
-:root { --canvas:#f4f5ef; --text:#172922; --signal:#006450; --signal-ink:#fffef9; }
-[data-theme="dark"] { --canvas:#0a1114; --text:#edf6f3; --signal:#64efdf; --signal-ink:#082724; }
+:root { --canvas:#868ca3; --card:#fff; --text:#2b2f3a; --blue:#1b55c9; }
 body { margin:0; background:var(--canvas); color:var(--text); font:1rem/1.55 system-ui,sans-serif; }
-main { margin:12vh auto; max-width:32rem; padding:1.4rem; }
-a { display:inline-block; padding:.65rem 1rem; background:var(--signal); color:var(--signal-ink); border-radius:.5rem; font-weight:700; }
-a:focus-visible { outline:3px solid var(--signal); outline-offset:4px; }
+main { margin:12vh auto; max-width:32rem; padding:1.4rem; border-radius:8px; background:var(--card); }
+a { display:inline-block; padding:.65rem 1rem; background:var(--blue); color:var(--card); border-radius:.5rem; font-weight:700; }
+a:focus-visible { outline:3px solid var(--blue); outline-offset:4px; }
 </style>
 <main><h1>Няма интернет връзка</h1><p>Разписанието, покупката и проверката на билет изискват връзка със сървъра.</p>
-<a href="/">Опитай отново</a></main>
+<a href="/bg">Опитай отново</a></main>
+<script>
+  const prefix = location.pathname.split("/")[1];
+  const saved = document.cookie.match(/(?:^|;\s*)nika-language=(en|bg)(?:;|$)/)?.[1];
+  const language = prefix === "en" || prefix === "bg" ? prefix : saved || (navigator.language?.startsWith("bg") ? "bg" : "en");
+  if (language === "en") {
+    document.documentElement.lang = "en";
+    document.title = "Nika · Offline";
+    document.querySelector("h1").textContent = "You are offline";
+    document.querySelector("p").textContent = "Timetables, ticket purchases and inspections require a connection to the server.";
+    const retry = document.querySelector("a");
+    retry.href = "/en";
+    retry.textContent = "Try again";
+  }
+</script>
 </html>
