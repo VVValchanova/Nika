@@ -11,6 +11,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { api, ApiError } from "../lib/api";
 import type { Profile } from "../lib/types";
 import { ThemeControl } from "./theme";
+import { ChatLauncher } from "./passenger-chat";
 
 const Session = createContext<{
   user: Profile | null; pending: boolean; setUser: (value: Profile | null) => void;
@@ -80,6 +81,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </main>
       </div>
       <nav className="bottom-nav" aria-label="Мобилна навигация">{main.map(link)}</nav>
+      <ChatLauncher/>
     </MotionConfig>
   </Session.Provider>;
 }

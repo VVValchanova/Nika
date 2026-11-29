@@ -1,11 +1,43 @@
 import os
+from urllib.parse import urlencode
 
 import httpx
 
+from data.catalog import ST
 from services.timetable import lines, local_day, search
 
 
 async def answer(text, db):
+    question = text.casefold()
+    if any(word in question for word in ("qr", "код на билет", "сканира")):
+        return {"answer": "В „Моите билети“ отвори билета и натисни „Покажи QR“. "
+                "Покажи кода на кондуктора с увеличена яркост на екрана.", "href": "/tickets"}
+    if "сигнал" in question:
+        return {"answer": "В „Сигнали“ влез в профила си, избери категория и опиши какво се е случило. "
+                "След подаване ще получиш номер за проследяване.", "href": "/reports"}
+    if any(word in question for word in ("радар", "следя", "прослед", "закъсн", "позици")):
+        return {"answer": "В „Радар“ можеш да разгледаш картата и да отвориш официалния "
+                "радар на БДЖ за актуални позиции и закъснения.", "href": "/radar"}
+    if "връщ" in question or "отказ" in question:
+        return {"answer": "Можеш да върнеш неизползван тестов билет от „Моите билети“.", "href": "/tickets"}
+
+    stations = sorted((name for name in ST if name.casefold() in question), key=lambda name: question.find(name.casefold()))
+    if len(stations) >= 2:
+        a, b = stations[:2]
+        day = local_day()
+        journeys = search(db, a, b, day)
+        href = "/timetable?" + urlencode({"a": a, "b": b, "date": day})
+        if journeys:
+            trip = journeys[0]
+            connection = " с прекачване" if trip["transfers"] else ""
+            return {"answer": f"Следващият демо курс {a} → {b}{connection} тръгва в {trip['leave']} "
+                    f"и пристига в {trip['arrive']}. Билет от {trip['price2']:.2f} €.", "href": href}
+        return {"answer": f"Днес няма предстоящ демонстрационен курс от {a} до {b}. "
+                "Можеш да избереш друга дата в разписанието.", "href": href}
+    if "билет" in question or "куп" in question:
+        return {"answer": "Избери курс от „Разписание“ и натисни „Избери“. "
+                "След тестовото плащане ще намериш билета в „Моите билети“.", "href": "/timetable"}
+
     if key := os.getenv("ANTHROPIC_API_KEY"):
         context = "; ".join(
             f"{line['id']}: " + " – ".join(name for name, _ in line["stops"])
@@ -30,20 +62,5 @@ async def answer(text, db):
         except (httpx.HTTPError, KeyError, IndexError, ValueError):
             pass
 
-    from data.catalog import ST
-
-    question = text.lower()
-    stations = sorted((name for name in ST if name.lower() in question), key=lambda name: question.find(name.lower()))
-    if len(stations) >= 2:
-        a, b = stations[:2]
-        journeys = search(db, a, b, local_day(), transfers=False)
-        if journeys:
-            trip = journeys[0]
-            return {"answer": f"Демонстрационен влак {a} → {b} тръгва в {trip['leave']} "
-                              f"и пристига в {trip['arrive']}. Билет от {trip['price2']:.2f} €."}
-        return {"answer": f"Днес няма предстоящ директен демонстрационен влак от {a} до {b}."}
-    if "закъсн" in question:
-        return {"answer": "Вижте демонстрационните закъснения в „Радар“."}
-    if "връщ" in question or "отказ" in question:
-        return {"answer": "Можете да върнете неизползван тестов билет от „Моите билети“."}
-    return {"answer": "Посочете начална и крайна гара. Например „Кога тръгва влак от София за Бургас?“."}
+    return {"answer": "Мога да помогна с демо курс, покупка, QR код или проследяване. "
+            "За разписание посочи начална и крайна гара, например София и Бургас."}
