@@ -234,6 +234,11 @@ button:not([class]):disabled { opacity: .45; cursor: not-allowed; }
 .sk-time { width: 64px; height: 28px !important; }
 .sk-thread { flex: 1; height: 3px !important; }
 .sk-price { width: 80px; margin-left: 24px; }
+@media (max-width: 599px) {
+  .sk-item { gap: 10px; padding-inline: 14px; }
+  .sk-time, .sk-price { width: min(24%, 64px); }
+  .sk-price { margin-left: 0; }
+}
 .sk-lines .sk-item { padding: 16px; } .sk-lines i { flex: 1; }
 .sk-pass .sk-item { min-height: 160px; border-radius: var(--r-32); }
 
@@ -271,6 +276,7 @@ button:not([class]):disabled { opacity: .45; cursor: not-allowed; }
 .dr-time time { font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem); font-weight: 600; letter-spacing: -.03em; line-height: 1; }
 .dr-time sup { font-size: .4em; color: var(--delay-fg); vertical-align: top; letter-spacing: 0; }
 .dr-time small { font-size: var(--small); color: var(--text-muted); }
+.dr-time small, .dr-train, .bp-route strong { overflow-wrap: anywhere; }
 .dr-thread { position: relative; display: flex; align-items: center; height: 14px; }
 .dr-thread b { flex: 1; height: 2px; border-radius: 1px; background: var(--thread); opacity: .8; transition: opacity var(--t-ui); }
 .dr-thread i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--text-muted); background: var(--bg-elevated); }
@@ -282,8 +288,10 @@ button:not([class]):disabled { opacity: .45; cursor: not-allowed; }
 .dr-action { grid-area: action; display: grid; justify-items: end; align-content: center; gap: 2px; }
 .dr-price { font-size: 1.75rem; font-weight: 600; letter-spacing: -.02em; }
 .dr-action small { font-size: var(--tiny); margin-bottom: 10px; }
-@media (max-width: 699px) {
-  .dr-main { grid-template-columns: 1fr; grid-template-areas: "times" "meta" "action"; padding: 20px; gap: 14px; }
+.departure-row { container-type: inline-size; }
+@container (max-width: 580px) {
+  .dr-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "times" "meta" "action"; padding: clamp(14px, 4cqw, 20px); gap: 14px; }
+  .dr-times { grid-template-columns: minmax(0, max-content) minmax(20px, 1fr) minmax(0, max-content); gap: 8px; }
   .dr-action { grid-template-columns: auto 1fr auto; justify-items: start; align-items: center; gap: 4px 10px; padding-top: 14px; border-top: 1px dashed var(--glass-border-strong); }
   .dr-action small { margin: 0; }
 }
@@ -350,7 +358,8 @@ button:not([class]):disabled { opacity: .45; cursor: not-allowed; }
             mask: radial-gradient(circle var(--notch) at 0 0, transparent 98%, #000) top left / 51% 100% no-repeat,
       radial-gradient(circle var(--notch) at 100% 0, transparent 98%, #000) top right / 51% 100% no-repeat; }
   .bp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bp-route { gap: 12px; }
+  .bp-route { grid-template-columns: minmax(0, max-content) minmax(20px, 1fr) minmax(0, max-content); gap: 8px; }
+  .bp-route time { font-size: clamp(1.75rem, 8vw, 2.25rem); }
 }
 
 /* ——— Seat map ——— */

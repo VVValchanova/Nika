@@ -12,7 +12,7 @@
 .panel h2 { font-size: var(--h3); margin-bottom: 14px; }
 .form { display: grid; gap: 20px; }
 .form.narrow { max-width: 520px; }
-.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 20px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .checkbox { display: flex; align-items: center; gap: 10px; color: var(--text); min-height: 48px; }
 .secondary:not(.button) { background: var(--glass-2) !important; color: var(--text) !important; border: 1px solid var(--glass-border) !important; }
@@ -44,10 +44,10 @@
 .chat-page { height: min(72svh, 760px); padding: 0; overflow: hidden; }
 
 /* Interim layouts for timetable, purchase, tickets, radar and scanner (rebuilt in Phases 3–4). */
-.journey { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; margin: 14px 0; }
+.journey { display: grid; grid-template-columns: minmax(0, max-content) minmax(16px, 1fr) minmax(0, max-content); align-items: center; gap: 16px; margin: 14px 0; }
 .journey > div:not(.journey-line) { display: grid; }
 .journey strong { font-size: 1.75rem; font-weight: 600; letter-spacing: -.03em; }
-.journey span { color: var(--text-muted); }
+.journey span { color: var(--text-muted); overflow-wrap: anywhere; }
 .journey-line { height: 2px; background: var(--thread); display: grid; place-items: center; color: var(--text-muted); }
 .journey-line svg { background: var(--bg-elevated); padding: 0 6px; width: 30px; }
 .result { display: grid; grid-template-columns: 1fr auto; gap: 20px; }
@@ -60,10 +60,16 @@
 .checkout-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--glass-border-strong); }
 .checkout-total strong { font-size: 1.75rem; }
 .steps { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
-.ticket-qr { display: grid; justify-items: center; gap: 12px; padding: 24px; background: #fff; border-radius: var(--r-24); color: #0A0C10; }
-.qr-dialog { border: 1px solid var(--glass-border-strong); border-radius: var(--r-32); background: var(--bg-elevated); color: var(--text); padding: 24px; }
+.ticket-qr { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; padding: clamp(12px, 4vw, 24px); background: #fff; border-radius: var(--r-24); color: var(--pass-ink); overflow-wrap: anywhere; }
+.ticket-qr canvas { height: auto !important; image-rendering: pixelated; }
+.qr-dialog { width: min(420px, calc(100% - 24px)); max-height: calc(100dvh - 24px); border: 1px solid var(--glass-border-strong); border-radius: var(--r-32); background: var(--bg-elevated); color: var(--text); padding: clamp(12px, 4vw, 24px); }
 .qr-dialog::backdrop { background: var(--scrim); }
 .qr-dialog header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 12px; }
+.qr-dialog header button { flex: none; }
+.ticket.boarding-pass { color: var(--text); gap: 16px; grid-template-columns: minmax(0, 1fr) auto; }
+.ticket-details { min-width: 0; overflow-wrap: anywhere; }
+.boarding-stub { display: grid; align-content: center; }
+.boarding-stub button { display: flex; gap: 8px; align-items: center; justify-content: center; }
 .scan-result { display: flex; gap: 12px; padding: 18px; border-radius: var(--r-18); border: 1px solid var(--glass-border-strong); }
 .scan-result.valid { background: var(--ok-bg); border-color: var(--ok-border); }
 .scan-result.invalid { background: var(--bad-bg); border-color: var(--bad-border); }
@@ -73,10 +79,18 @@
 .train-list button { justify-content: flex-start; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border-radius: var(--r-18); width: 100%; text-align: left; }
 
 @media (max-width: 899px) {
-  .schedule-grid, .checkout-layout, .scanner-grid, .radar-layout { grid-template-columns: 1fr; }
+  .schedule-grid, .checkout-layout, .scanner-grid, .radar-layout { grid-template-columns: minmax(0, 1fr); }
   .panel { padding: 22px; border-radius: var(--r-24); }
   .heading { margin-bottom: 32px; }
   .heading p { font-size: var(--body); }
   .result { grid-template-columns: 1fr; }
   .result-action { justify-items: start; }
+}
+@media (max-width: 599px) {
+  .panel { padding: 16px; }
+  .panel.link-list { padding: 8px; }
+  .journey { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .journey > div:last-child { text-align: right; }
+  .journey .journey-line { display: none; }
+  .ticket.boarding-pass { grid-template-columns: minmax(0, 1fr); }
 }

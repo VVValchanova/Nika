@@ -21,9 +21,12 @@
 .board-note { display: flex; align-items: center; gap: 10px; margin-top: 16px; color: var(--text-muted); font-size: var(--small); }
 @media (max-width: 799px) {
   .board-head { display: none; }
-  .board-rows a { grid-template-columns: auto 1fr auto; grid-template-areas: "time arrive price" "train train status"; gap: 4px 14px; padding: 14px 20px; }
+  .board-rows a { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "time arrive price" "train train status"; gap: 4px 12px; padding: 14px 16px; }
   .board-time { grid-area: time; font-size: 1.625rem; } .board-arrive { grid-area: arrive; } .board-price { grid-area: price; }
-  .board-train { grid-area: train; } .board-status { grid-area: status; justify-self: end; }
+  .board-train { grid-area: train; overflow-wrap: anywhere; } .board-status { grid-area: status; justify-self: end; }
+}
+@media (max-width: 419px) {
+  .board-rows a { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "time price" "arrive status" "train train"; }
 }
 
 /* ——— How it works: sticky phone ——— */
@@ -73,7 +76,7 @@
 /* ——— What Nika does: asymmetric grid ——— */
 .features-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
 .feature {
-  position: relative; display: grid; gap: 20px; align-content: space-between; padding: 28px; min-height: 280px;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: space-between; padding: 28px; min-height: 280px;
   border-radius: var(--r-32); background: var(--glass-fill); border: 1px solid var(--glass-border); box-shadow: var(--highlight), var(--shadow-soft);
   color: var(--text); text-decoration: none; text-align: left; font: inherit; cursor: default; overflow: hidden;
 }
@@ -95,8 +98,9 @@ a.feature:hover, button.feature:hover { transform: translateY(-3px); border-colo
 .f-install { grid-column: span 3; align-content: space-between; }
 .f-install svg { color: var(--thread-2); }
 @media (max-width: 999px) {
-  .features-grid { grid-template-columns: 1fr; }
+  .features-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .feature, .f-pass, .f-seats, .f-radar, .f-chat, .f-install { grid-column: auto; grid-row: auto; padding: 20px; }
+  .f-pass { grid-column: 1 / -1; }
   .f-pass .boarding-pass { rotate: 0deg; }
 }
 
@@ -104,7 +108,11 @@ a.feature:hover, button.feature:hover { transform: translateY(-3px); border-colo
 .conductors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center; }
 .conductor-copy { display: grid; gap: 8px; justify-items: start; }
 .conductor-demo .scan-verdict { min-height: 420px; align-content: center; }
-@media (max-width: 899px) { .conductors { grid-template-columns: 1fr; gap: 24px; } .conductor-demo .scan-verdict { min-height: 320px; } }
+@media (max-width: 899px) { .conductors { grid-template-columns: minmax(0, 1fr); gap: 24px; } .conductor-demo .scan-verdict { min-height: 320px; } }
+@media (max-width: 419px) {
+  .conductor-copy .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .conductor-copy .segmented label { min-height: 44px; padding-inline: 4px; text-align: center; }
+}
 
 /* ——— Assistant ——— */
 .assistant-callout { display: grid; justify-items: center; gap: 20px; text-align: center; }
@@ -141,3 +149,18 @@ a.feature:hover, button.feature:hover { transform: translateY(-3px); border-colo
 .f-pass .bp-route time { font-size: 2rem; }
 .f-pass .bp-body { padding: 22px; gap: 16px; }
 .f-pass .bp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 699px) {
+  .features-grid { grid-template-columns: minmax(0, 1fr); }
+  .f-pass .boarding-pass { grid-template-columns: minmax(0, 1fr); }
+  .f-pass .bp-body, .f-pass .bp-stub { padding: 16px; }
+  .f-seats .sm-coach { padding-inline: clamp(8px, 3vw, 20px); }
+  .story-steps { padding-left: 28px; }
+  .story-steps li::before { left: -28px; }
+  .story-inline { height: auto; min-height: 240px; }
+  .story-inline .phone-screen { min-height: inherit; }
+  .story-inline .seat-map { transform: none; width: auto; }
+  .story-inline .sm-coach { padding-inline: 10px; }
+  .story-inline .sm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) 12px repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .final-stage { min-height: 0; }
+  .final-copy { padding-block: 56px; }
+}
