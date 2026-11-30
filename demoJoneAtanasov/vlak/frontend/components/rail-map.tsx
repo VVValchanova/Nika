@@ -114,6 +114,11 @@ export function RailMap({
     scene.setPaintProperty("border", "line-color", colors.outline);
     scene.setPaintProperty("network", "line-color", colors.network);
     scene.setPaintProperty("route", "line-color", colors.route);
+    scene.setPaintProperty("route-glow", "line-color", colors.glow);
+    try {
+      scene.setSky({ "sky-color": colors.sky, "horizon-color": colors.fog, "fog-color": colors.fog,
+        "sky-horizon-blend": .6, "horizon-fog-blend": .7, "fog-ground-blend": .55 });
+    } catch {}
     paintRelief(scene, palette);
   }, [palette, state, terrain]);
 
@@ -147,7 +152,7 @@ export function RailMap({
     let frame: number;
     const start = performance.now();
     function draw(now: number) {
-      const progress = Math.min(1, (now - start) / 440);
+      const progress = Math.min(1, Math.max(0, (now - start) / 440));
       source.setData(lineData([partialRoute(points, progress)]));
       if (progress < 1) frame = requestAnimationFrame(draw);
     }
@@ -209,7 +214,7 @@ export function RailMap({
           const start = performance.now();
           const from = moving.marker.getLngLat().toArray();
           function move(now: number) {
-            const progress = Math.min(1, (now - start) / 900);
+            const progress = Math.min(1, Math.max(0, (now - start) / 900));
             moving.marker.setLngLat(interpolate(from, data.coordinates, 1 - (1 - progress) ** 2));
             if (progress < 1) moving.frame = requestAnimationFrame(move);
           }
@@ -286,7 +291,7 @@ function project([lng, lat]: Point): Point {
 }
 
 function pathOf(points: number[][]) {
-  return points.map(([x, y], index) => (index === 0 ? "M" : "L") + project([x, y]).join(",")).join("");
+  return points.map(([x, y], index) => (index === 0 ? "M" : "L") + project([x, y]).map(value => value.toFixed(2)).join(",")).join("");
 }
 
 function FallbackMap({ stations, trains = noTrains, network, points, route = noStops, selectedTrain, zoom, onStation, onTrain, offset, onPan }:

@@ -40,24 +40,23 @@ export function usePalette() {
   return useSyncExternalStore(subscribe, snapshot, () => "system:light").split(":")[1] as Palette;
 }
 
+const choices = [["system", "Системна", Monitor], ["light", "Светла", Sun], ["dark", "Тъмна", Moon]] as const;
+
+/** Compact segmented icon control: system / light / dark. */
 export function ThemeControl() {
   const [choice, palette] = useSyncExternalStore(subscribe, snapshot, () => "system:light").split(":");
-  const Icon = choice === "light" ? Sun : choice === "dark" ? Moon : Monitor;
   useEffect(() => {
     document.documentElement.dataset.theme = palette;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", palette === "dark" ? "#0B1117" : "#F4F8FB");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", palette === "dark" ? "#07080A" : "#F4F4F1");
   }, [palette]);
-  return <label className="theme-control">
-    <Icon size={17} aria-hidden="true"/>
-    <select aria-label="Тема" value={choice} onChange={event => {
-      const value = event.target.value as Choice;
-      fallback = value;
-      try { localStorage.setItem(key, value); } catch {}
-      window.dispatchEvent(new Event(key));
-    }}>
-      <option value="system">Системна</option>
-      <option value="light">Светла</option>
-      <option value="dark">Тъмна</option>
-    </select>
-  </label>;
+  return <div className="theme-control" role="radiogroup" aria-label="Тема">
+    {choices.map(([value, label, Icon]) => <label key={value} title={label}>
+      <input type="radio" name="theme" value={value} checked={choice === value} aria-label={label} onChange={() => {
+        fallback = value;
+        try { localStorage.setItem(key, value); } catch {}
+        window.dispatchEvent(new Event(key));
+      }}/>
+      <Icon size={16} aria-hidden="true"/>
+    </label>)}
+  </div>;
 }

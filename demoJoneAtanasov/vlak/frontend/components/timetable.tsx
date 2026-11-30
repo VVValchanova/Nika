@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronDown, Clock3, Route, TrainFront, TriangleAlert } from "lucide-react";
-import "../app/journeys.css";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";

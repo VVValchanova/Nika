@@ -1,7 +1,6 @@
 "use client";
 
 import { Camera, CheckCircle2, CircleX, ScanLine, WifiOff } from "lucide-react";
-import "../tickets-design.css";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ApiError, localDate, localTime, message } from "../../lib/api";

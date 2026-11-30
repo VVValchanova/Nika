@@ -12,7 +12,8 @@ for (const width of [390, 1440]) {
     const scene = map.locator(".rail-map-canvas");
     const mode2 = map.getByRole("button", { name: "2D" });
     const mode3 = map.getByRole("button", { name: "3D" });
-    const theme = page.getByRole("combobox", { name: "Тема" });
+    const theme = page.getByRole("radiogroup", { name: "Тема" });
+    const pick = (label: string) => theme.getByRole("radio", { name: label }).check();
 
     await expect(map).toHaveAttribute("data-map-state", "available", { timeout: 20_000 });
     await expect(page.getByRole("button", { name: "Намери влак" })).toBeEnabled();
@@ -35,7 +36,7 @@ for (const width of [390, 1440]) {
     const center = (await scene.getAttribute("data-center"))!.split(",").map(Number);
 
     for (const palette of ["light", "dark"]) {
-      await theme.selectOption(palette);
+      await pick(palette === "light" ? "Светла" : "Тъмна");
       await expect(page.locator("html")).toHaveAttribute("data-theme", palette);
       await expect(mode2).toHaveAttribute("aria-pressed", "true");
       await page.screenshot({ path: info.outputPath(`home-${width}-${palette}-2d.png`), fullPage: true });
@@ -56,9 +57,9 @@ for (const width of [390, 1440]) {
       await expect(scene).toHaveAttribute("data-pitch", "0.0");
     }
     await page.reload();
-    await expect(theme).toHaveValue("dark");
+    await expect(theme.getByRole("radio", { name: "Тъмна" })).toBeChecked();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await theme.selectOption("system");
+    await pick("Системна");
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   });

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { api, message } from "../lib/api";
-import "../app/assistant/chat.css";
 
 const topics = [
   "Кога има влак от София до Бургас?",

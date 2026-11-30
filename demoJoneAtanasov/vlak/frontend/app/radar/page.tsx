@@ -1,8 +1,6 @@
 "use client";
 
 import { ArrowUpRight, MapPin, Radar, TrainFront, TriangleAlert, X } from "lucide-react";
-import "../journeys.css";
-import "./radar.css";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { api, localTime, message } from "../../lib/api";

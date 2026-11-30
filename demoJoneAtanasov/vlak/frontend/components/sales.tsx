@@ -1,7 +1,6 @@
 "use client";
 
 import { CheckCircle2, Clock3, CreditCard, QrCode, Ticket as TicketIcon, TrainFront, X } from "lucide-react";
-import "../app/tickets-design.css";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";

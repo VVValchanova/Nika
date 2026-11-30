@@ -1,21 +1,21 @@
 import { expect, test } from "@playwright/test";
 
-test("the redesigned home keeps the planner usable with and without scroll animations", async ({ page }) => {
+test("the night-express home shows the whole planner in the first phone viewport, with and without motion", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Следваща спирка/ })).toBeVisible();
-  await page.getByRole("link", { name: "Към разписанието" }).click();
-  await expect(page).toHaveURL(/#trip-planner$/);
-  await expect(page.getByRole("button", { name: "Намери влак" })).toBeEnabled();
-  const map = page.locator(".nika-home .map-panel");
-  const supportsTimeline = await page.evaluate(() => CSS.supports("animation-timeline: view()"));
-  if (supportsTimeline) {
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await map.scrollIntoViewIfNeeded();
-    await expect(map).toHaveCSS("animation-name", "map-arrival");
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(map).toHaveCSS("animation-name", "none");
-  }
+  await expect(page.getByRole("heading", { level: 1, name: /Следваща спирка/ })).toBeVisible();
+  const find = page.getByRole("button", { name: "Намери влак" });
+  await expect(find).toBeEnabled();
+  await expect(find).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("combobox", { name: "До", exact: true })).toBeInViewport({ ratio: 1 });
+  const dock = await page.getByRole("navigation", { name: "Мобилна навигация" }).boundingBox();
+  const planner = await page.locator(".hero-planner").boundingBox();
+  expect(planner!.y + planner!.height).toBeLessThanOrEqual(dock!.y);
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(page.locator(".the-line-lit")).toBeAttached();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".the-line-lit")).toBeHidden();
   await expect(page.getByRole("button", { name: "2D", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });

@@ -24,13 +24,16 @@ export const geoLabels: { name: string; position: Point; kind?: string }[] = [
   { name: "Стара планина", position: [24.77, 42.8], kind: "relief" },
 ];
 
+/** „Нощен експрес“ map palette; mirrors the CSS tokens (MapLibre cannot read custom properties). */
 export const mapColors = {
-  light: { water: "#ded7f1", land: "#f8f3fc", country: "#ece1f8", outline: "#8b79a7", network: "#73609a", route: "#5d32bf" },
-  dark: { water: "#171128", land: "#221b38", country: "#35294e", outline: "#796698", network: "#a895cb", route: "#d9caff" },
+  light: { water: "#DCE3EC", land: "#E4E4DE", country: "#F7F7F4", outline: "rgba(10,12,16,.22)",
+    network: "#5F6573", route: "#2F5BEA", glow: "rgba(47,91,234,.22)", fog: "#ECECE7", sky: "#F4F4F1" },
+  dark: { water: "#0A1220", land: "#090A0D", country: "#0D0F13", outline: "rgba(255,255,255,.16)",
+    network: "#848C9B", route: "#5B8CFF", glow: "rgba(91,140,255,.35)", fog: "#0D0F13", sky: "#07080A" },
 };
 
 export function mapStyle(): StyleSpecification {
-  const colors = mapColors.light;
+  const colors = mapColors.dark;
   return {
     version: 8,
     sources: {
@@ -43,11 +46,13 @@ export function mapStyle(): StyleSpecification {
       { id: "land", type: "fill", source: "countries", paint: { "fill-color": colors.land } },
       { id: "bulgaria", type: "fill", source: "countries",
         filter: ["==", ["get", "country"], "Bulgaria"], paint: { "fill-color": colors.country } },
-      { id: "border", type: "line", source: "countries", paint: { "line-color": colors.outline, "line-opacity": .75, "line-width": 1 } },
-      { id: "network", type: "line", source: "network", layout: { "line-join": "round" },
-        paint: { "line-color": colors.network, "line-opacity": .72, "line-dasharray": [2, 2], "line-width": 1.6 } },
+      { id: "border", type: "line", source: "countries", paint: { "line-color": colors.outline, "line-width": 1 } },
+      { id: "network", type: "line", source: "network", layout: { "line-join": "round", "line-cap": "round" },
+        paint: { "line-color": colors.network, "line-opacity": .6, "line-width": 1.2 } },
+      { id: "route-glow", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": colors.glow, "line-width": 14, "line-blur": 8 } },
       { id: "route", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": colors.route, "line-width": 4 } },
+        paint: { "line-color": colors.route, "line-width": 3 } },
     ],
   };
 }
