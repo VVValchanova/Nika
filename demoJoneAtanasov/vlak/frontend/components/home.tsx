@@ -18,6 +18,7 @@ import { Notice, useResource } from "./shared";
 import { SplitFlap } from "./ui/SplitFlap";
 import { Stage } from "./ui/Stage";
 import { delayChip } from "./ui/StatusChip";
+import { AssistantCallout, DepartureBoard, FinalStage, ForConductors, HowItWorks, NewsStrip, WhatNikaDoes } from "./home-sections";
 
 const NetworkField = dynamic(() => import("./ui/NetworkField").then(module => module.NetworkField), { ssr: false });
 
@@ -108,5 +109,13 @@ export function Home() {
         </div>
       </div>
     </section>
+
+    <DepartureBoard/>
+    <HowItWorks/>
+    <WhatNikaDoes stations={stations.value ?? noStations} lines={lines.value ?? noLines}/>
+    <ForConductors/>
+    <AssistantCallout/>
+    <NewsStrip/>
+    <FinalStage stations={stations.value ?? noStations} lines={lines.value ?? noLines}/>
   </div>;
 }

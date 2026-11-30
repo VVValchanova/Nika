@@ -7,8 +7,9 @@
   position: relative; isolation: isolate; height: clamp(420px, 66vh, 680px); overflow: hidden;
   border-radius: var(--r-32); background: var(--bg-elevated); border: 1px solid var(--glass-border); box-shadow: var(--highlight), var(--shadow-soft);
 }
-.rail-map-canvas { position: absolute; inset: 0; }
-.rail-map-canvas[hidden] { display: none; }
+/* Beats MapLibre's later-loaded `.maplibregl-map { position: relative }`, which collapsed the marker layer. */
+.rail-map .rail-map-canvas { position: absolute; inset: 0; }
+.rail-map .rail-map-canvas[hidden] { display: none; }
 .rail-map .maplibregl-canvas:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--thread-2); }
 
 .map-overlay-controls, .map-mode {
@@ -36,7 +37,8 @@
 .map-attribution a { color: var(--text-muted); }
 
 /* Station nodes are real buttons („Гара Варна“). */
-.station-pin, .train-pin, .place-label { position: relative; padding: 0; border: 0; background: none; font-family: var(--font-sans); white-space: nowrap; }
+/* No `position` here: MapLibre positions markers absolutely and must keep doing so. */
+.station-pin, .train-pin, .place-label { padding: 0; border: 0; background: none; font-family: var(--font-sans); white-space: nowrap; }
 .station-pin { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; }
 .station-pin::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); box-shadow: 0 0 0 3px var(--bg-elevated); transition: transform var(--t-micro) var(--ease-out); }
 .station-pin span {

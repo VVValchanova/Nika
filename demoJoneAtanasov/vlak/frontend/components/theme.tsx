@@ -49,7 +49,7 @@ export function ThemeControl() {
   const [choice, palette] = useSyncExternalStore(subscribe, snapshot, () => "system:light").split(":") as [Choice, Palette];
   useEffect(() => {
     document.documentElement.dataset.theme = palette;
-    document.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.setAttribute("content", palette === "dark" ? "#06070B" : "#F5F3EE"));
+    document.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.setAttribute("content", palette === "dark" ? "#0B0D2B" : "#EAF6F5"));
   }, [palette]);
   return <Segmented label="Тема" size="sm" hideLabels value={choice} onChange={value => {
     fallback = value;

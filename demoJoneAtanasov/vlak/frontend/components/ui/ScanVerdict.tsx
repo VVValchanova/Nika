@@ -13,12 +13,13 @@ const patterns: Record<Verdict, number[]> = {
 };
 const ease = [.16, 1, .3, 1] as const;
 
-export function ScanVerdict({ kind, title, children }: { kind: Verdict; title: string; children?: ReactNode }) {
+export function ScanVerdict({ kind, title, children, haptic = true }: { kind: Verdict; title: string; children?: ReactNode; haptic?: boolean }) {
   const reduce = useReducedMotion();
   const closed = kind === "valid" || kind === "confirmed";
   useEffect(() => {
+    if (!haptic) return;
     try { navigator.vibrate?.(patterns[kind]); } catch { /* vibration is optional */ }
-  }, [kind]);
+  }, [kind, haptic]);
   return <motion.div className={`scan-verdict verdict-${kind}`} role="status"
     initial={reduce ? false : { clipPath: "circle(0% at 50% 40%)" }} animate={{ clipPath: "circle(150% at 50% 40%)" }}
     transition={{ duration: .6, ease }}>

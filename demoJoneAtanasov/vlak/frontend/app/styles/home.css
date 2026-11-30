@@ -81,7 +81,7 @@
 }
 @media (max-width: 999px) and (max-height: 760px) { .hero-lede { display: none; } }
 /* On phones the assistant launcher would sit on the planner; the home hero links to it instead. */
-@media (max-width: 899px) { body:has(.content[data-route="home"]) .chat-launcher { display: none; } }
+@media (max-width: 899px) { body:has(.content[data-route="home"]) .chat-trigger { display: none; } }
 
 /* ——— Sections ——— */
 .home-section { max-width: var(--page); margin: 0 auto; padding: var(--section) var(--gutter) 0; }

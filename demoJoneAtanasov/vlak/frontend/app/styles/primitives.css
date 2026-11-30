@@ -139,7 +139,7 @@ button:not([class]):disabled { opacity: .45; cursor: not-allowed; }
 .toggle-track { position: relative; width: 52px; height: 30px; border-radius: var(--r-full); background: var(--glass-3); border: 1px solid var(--glass-border-strong); transition: background var(--t-ui); }
 .toggle-knob { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--text); transition: transform var(--t-ui) var(--ease-out); }
 .toggle input:checked + .toggle-track { background: var(--thread); border-color: transparent; }
-.toggle input:checked + .toggle-track .toggle-knob { transform: translateX(22px); background: #fff; }
+.toggle input:checked + .toggle-track .toggle-knob { transform: translateX(22px); background: var(--on-thread); }
 .toggle input:focus-visible + .toggle-track { box-shadow: var(--focus-ring); }
 
 /* ——— Fields ——— */
@@ -321,7 +321,7 @@ button:not([class]):disabled { opacity: .45; cursor: not-allowed; }
 .bp-route strong { font-size: 1.125rem; font-weight: 600; }
 .bp-end { text-align: right; }
 .bp-thread { display: flex; align-items: center; margin-bottom: 34px; }
-.bp-thread b { flex: 1; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #B36B00, #D9452B 55%, #5B4BFF); }
+.bp-thread b { flex: 1; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #2B8FAD, #355587 55%, #10123A); }
 .bp-thread i { width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid var(--pass-ink); background: var(--pass-paper); }
 .bp-thread i:last-child { background: var(--pass-ink); }
 .bp-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 20px; padding-top: 18px; border-top: 1px solid var(--pass-rule); }
@@ -370,7 +370,7 @@ button:not([class]):disabled { opacity: .45; cursor: not-allowed; }
 .sm-seat:hover:not(.seat-taken):not(.seat-pending) { transform: translateY(-2px); background: var(--glass-3); }
 .sm-seat:has(input:focus-visible) { box-shadow: var(--focus-ring); }
 .sm-icon { position: absolute; top: 3px; right: 3px; }
-.seat-selected { background: var(--thread); border-color: transparent; color: #fff; box-shadow: 0 8px 22px -8px var(--thread-glow); }
+.seat-selected { background: var(--thread); border-color: transparent; color: var(--on-thread); box-shadow: 0 8px 22px -8px var(--thread-glow); }
 .seat-taken { background: transparent; border-style: dashed; color: var(--text-subtle); cursor: not-allowed; }
 .seat-pending { background: var(--info-bg); border-color: var(--info-border); color: var(--info-fg); cursor: not-allowed; }
 .seat-conflict { background: var(--delay-bg); border-color: var(--delay-solid); color: var(--delay-fg); }

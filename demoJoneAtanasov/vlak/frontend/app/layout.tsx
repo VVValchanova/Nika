@@ -10,6 +10,7 @@ import "./styles/shell.css";
 import "./styles/content.css";
 import "./styles/map.css";
 import "./styles/home.css";
+import "./styles/home-sections.css";
 import { themeScript } from "../lib/theme-script";
 import { Shell } from "../components/shell";
 import { Pwa } from "../components/pwa";
@@ -18,11 +19,13 @@ export const metadata: Metadata = {
   title: "Nika | Железопътни пътувания",
   description: "Разписания, електронни билети и полезна информация за пътуването с влак.",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
+  icons: { icon: [{ url: "/favicon.png", sizes: "48x48" }, { url: "/icon-192.png", sizes: "192x192" }], apple: "/apple-touch-icon.png" },
+  openGraph: { title: "Nika · Следваща спирка: навсякъде.", description: "Разписания, електронни билети и проверка с QR код.",
+    images: [{ url: "/og.png", width: 1200, height: 630 }], locale: "bg_BG", type: "website" },
 };
 
 export const viewport: Viewport = {
-  width: "device-width", initialScale: 1, themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#06070B" }, { media: "(prefers-color-scheme: light)", color: "#F5F3EE" }], viewportFit: "cover",
+  width: "device-width", initialScale: 1, themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#0B0D2B" }, { media: "(prefers-color-scheme: light)", color: "#EAF6F5" }], viewportFit: "cover",
 };
 
 export default function Root({ children }: { children: ReactNode }) {

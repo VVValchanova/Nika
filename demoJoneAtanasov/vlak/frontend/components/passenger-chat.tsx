@@ -3,7 +3,7 @@
 import { MessageCircle, Send, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, message } from "../lib/api";
 
 const topics = [
@@ -88,6 +88,13 @@ export function ChatLauncher() {
   const trigger = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const open = openedFrom === pathname;
+
+  // Other parts of the page (the home „Помощник“ section) can open the assistant with this event.
+  useEffect(() => {
+    const show = () => { setOpenedFrom(pathname); requestAnimationFrame(() => close.current?.focus()); };
+    window.addEventListener("nika:assistant", show);
+    return () => window.removeEventListener("nika:assistant", show);
+  }, [pathname]);
 
   if (pathname === "/assistant" || pathname.startsWith("/scanner")) return null;
   return <aside className="chat-launcher" aria-label="Помощ при пътуване" onKeyDown={event => {
