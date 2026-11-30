@@ -5,10 +5,12 @@ from secrets import token_urlsafe
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
+from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 
-from data.models import Order, Ticket, TicketUse
+from data.models import Order, SeatReservation, Ticket, TicketUse
 from data.repositories import Sales
+from services import seats
 from services.accounts import digest
 from services.clock import now
 from services.fares import BGN, EUR, fare_for_journey, lev_minor_to_euro_minor
@@ -27,13 +29,19 @@ def guest_claim(owner):
     raise HTTPException(422, "Невалиден ключ за гост.")
 
 
-def quote(db, request):
+def resolve_trip(db, request):
     trip = next((
         item for item in search(db, request.a, request.b, request.date)
         if item["id"] == request.trip_id
     ), None)
     if not trip:
         raise HTTPException(400, "Този курс вече не е наличен. Потърсете отново.")
+    return trip
+
+
+def quote(db, request):
+    trip = resolve_trip(db, request)
+    seats.validate(db, trip, request, len(request.passengers or [request.name]))
     price = fare_for_journey(trip["legs"], request.klass)
     return trip, price
 
@@ -78,7 +86,8 @@ def buy(db, request, owner_id, demo_enabled):
     sales = Sales(db)
     request_id = str(request.request_id) if request.request_id and owner_id is not None else None
     request_hash = digest(json.dumps(
-        [request.trip_id, request.a, request.b, str(request.date), request.klass, names],
+        [request.trip_id, request.a, request.b, str(request.date), request.klass, names,
+         *([request.seats] if request.seats is not None else [])],
         ensure_ascii=False,
     ))
 
@@ -96,20 +105,28 @@ def buy(db, request, owner_id, demo_enabled):
         request_hash=request_hash, amount=price * len(names), currency=EUR, status="paid", paid_at=now(),
     )
     first, last = trip["legs"][0], trip["legs"][-1]
+    writing_seats = False
     try:
         db.add(order)
         db.flush()
         tickets = [Ticket(
             code=token_urlsafe(24), order_id=order.id, name=name, journey=trip,
-            travel_date=request.date, klass=request.klass, seat="Свободно", price=price,
+            travel_date=request.date, klass=request.klass, seat=seats.label(selection), price=price,
             status="valid", valid_from=window(first)[0], valid_until=window(last)[1],
-        ) for name in names]
+        ) for name, selection in zip(names, request.seats or [None] * len(names))]
         db.add_all(tickets)
+        db.flush()
+        allocations = seats.reservations(trip, tickets, request.seats)
+        if allocations:
+            writing_seats = True
+            db.add_all(allocations)
         db.commit()
     except IntegrityError:
         db.rollback()
         if previous := existing():
             return previous
+        if writing_seats:
+            raise HTTPException(409, seats.SEAT_TAKEN)
         raise
     return [present(ticket, order) for ticket in sorted(tickets, key=lambda ticket: ticket.code)]
 
@@ -132,6 +149,7 @@ def refund(db, code, owner_id, guest):
         raise HTTPException(404, "Билетът не съществува.")
     if ticket.status != "valid" or Sales(db).uses(code):
         raise HTTPException(409, "Билетът вече е използван или върнат.")
+    db.execute(delete(SeatReservation).where(SeatReservation.ticket_code == code))
     ticket.status = "refunded"
     db.commit()
 

@@ -68,6 +68,15 @@ class Ticket(Base):
     valid_until = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class SeatReservation(Base):
+    __tablename__ = "seat_reservations"
+    course = mapped_column(String(100), primary_key=True)
+    origin = mapped_column(String(100), primary_key=True)
+    destination = mapped_column(String(100), primary_key=True)
+    seat = mapped_column(String(8), primary_key=True)
+    ticket_code = mapped_column(ForeignKey("tickets.code", ondelete="CASCADE"), nullable=False, index=True)
+
+
 class TicketUse(Base):
     __tablename__ = "ticket_uses"
     ticket_code = mapped_column(ForeignKey("tickets.code"), primary_key=True)

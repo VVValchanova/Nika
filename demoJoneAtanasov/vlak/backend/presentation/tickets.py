@@ -1,8 +1,10 @@
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Query
 
 from presentation.dependencies import DB, Current, flag
-from presentation.schemas import Buy, Scan, ScanResult
-from services import accounts, tickets
+from presentation.schemas import Buy, JourneyChoice, Scan, ScanResult
+from services import accounts, seats, tickets
 
 router = APIRouter(prefix="/api")
 
@@ -10,6 +12,13 @@ router = APIRouter(prefix="/api")
 @router.get("/payment-mode")
 def payment_mode():
     return {"demo": flag("DEMO_PAYMENTS")}
+
+
+@router.get("/tickets/seats")
+def available_seats(form: Annotated[JourneyChoice, Query()], db: DB, user: Current):
+    accounts.require(user)
+    trip = tickets.resolve_trip(db, form)
+    return seats.availability(db, trip, form.klass)
 
 
 @router.post("/tickets/quote")

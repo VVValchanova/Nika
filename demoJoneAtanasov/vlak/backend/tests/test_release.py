@@ -10,7 +10,7 @@ from sqlalchemy import select
 from data.database import SessionLocal
 from data.models import Order, Ticket, TicketUse
 from main import app
-from services import tickets, timetable
+from services import seats, tickets, timetable
 from services.accounts import create_user
 
 CLOCK = datetime(2031, 1, 5, 6, 0, tzinfo=UTC)
@@ -180,3 +180,42 @@ def test_payment_must_be_enabled(clients, monkeypatch):
         "passengers": ["Пътник"],
     })
     assert response.status_code == 503
+
+
+def test_seat_purchase_conflicts_only_on_shared_sections_and_refund_releases(clients, monkeypatch):
+    passenger, _, other_device, _ = clients
+
+    route = {"a": "София", "b": "Пловдив", "date": CLOCK.date().isoformat(), "trip_id": "L1f-08:10"}
+    form = {**route, "passengers": ["Пътник"], "seats": [["2-18"]]}
+    ready = Barrier(2)
+    validate = seats.validate
+
+    def validate_then_wait(*args):
+        validate(*args)
+        ready.wait(timeout=10)
+
+    def book(client):
+        return client.post("/api/tickets", json={**form, "request_id": str(uuid4())})
+
+    with monkeypatch.context() as patch:
+        patch.setattr(seats, "validate", validate_then_wait)
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            results = list(executor.map(book, (passenger, other_device)))
+
+    assert sorted(response.status_code for response in results) == [200, 409]
+    winner_index = next(index for index, result in enumerate(results) if result.status_code == 200)
+    winner = (passenger, other_device)[winner_index]
+    ticket = results[winner_index].json()["tickets"][0]
+    assert ticket["seat"] == "2:18"
+
+    def is_free():
+        response = other_device.get("/api/tickets/seats", params=route)
+        assert response.status_code == 200
+        return next(seat["available"] for seat in response.json()[0]["seats"] if seat["id"] == "2-18")
+
+    assert not is_free()
+    onward = other_device.post("/api/tickets", json={**form, "a": "Пловдив", "b": "Стара Загора"})
+    assert onward.status_code == 200
+    assert winner.delete(f'/api/tickets/{ticket["code"]}').status_code == 200
+    assert is_free()
+    assert other_device.delete(f'/api/tickets/{onward.json()["tickets"][0]["code"]}').status_code == 200

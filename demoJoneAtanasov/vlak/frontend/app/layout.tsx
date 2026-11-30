@@ -21,5 +21,5 @@ export const viewport: Viewport = {
 };
 
 export default function Root({ children }: { children: ReactNode }) {
-  return <html lang="bg" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }}/></head><body><Shell>{children}</Shell><Pwa/></body></html>;
+  return <html lang="bg" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }}/></head><body><Pwa><Shell>{children}</Shell></Pwa></body></html>;
 }

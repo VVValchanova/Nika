@@ -6,6 +6,8 @@ from pydantic import BaseModel, EmailStr, Field
 
 Name = Annotated[str, Field(min_length=1, max_length=100)]
 Time = Annotated[str, Field(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")]
+SeatId = Annotated[str, Field(pattern=r"^[12]-[1-9][0-9]?$")]
+SeatSelection = Annotated[list[SeatId | None], Field(min_length=1, max_length=2)]
 Course = Annotated[str, Field(min_length=1, max_length=100)]
 Status = Literal["received", "reviewing", "resolved"]
 Category = Literal["Закъснение", "Гара", "Билет", "Друго"]
@@ -28,16 +30,20 @@ class Profile(BaseModel):
     role: Literal["passenger", "conductor", "admin"]
 
 
-class Buy(BaseModel):
-    owner: str | None = Field(default=None, max_length=36)
-    name: Name | None = None
-    passengers: list[Name] | None = Field(default=None, min_length=1, max_length=8)
+class JourneyChoice(BaseModel):
     trip_id: str = Field(min_length=1, max_length=160)
     a: Name
     b: Name
     date: date
     klass: Literal[1, 2] = 2
+
+
+class Buy(JourneyChoice):
+    owner: str | None = Field(default=None, max_length=36)
+    name: Name | None = None
+    passengers: list[Name] | None = Field(default=None, min_length=1, max_length=8)
     request_id: UUID | None = None
+    seats: list[SeatSelection] | None = Field(default=None, min_length=1, max_length=8)
 
 
 class Scan(BaseModel):

@@ -51,6 +51,7 @@ test("purchase, show QR, scan a synthetic camera feed and confirm use", async ({
     await expect(trip.locator(".station-timeline")).toContainText("Пловдив");
     await trip.getByRole("link", { name: "Избери" }).click();
     await page.getByRole("button", { name: "Към пътници" }).click();
+    await page.getByRole("combobox", { name: "Място за пътник 1" }).selectOption("2-18");
     await page.getByRole("button", { name: "Преглед на цената" }).click();
     await page.getByRole("button", { name: "Към плащане" }).click();
     await expect(page.locator(".checkout-total")).toContainText("€");
@@ -60,6 +61,7 @@ test("purchase, show QR, scan a synthetic camera feed and confirm use", async ({
     await page.getByRole("link", { name: "Моите билети" }).click();
     const ticket = page.locator("article").filter({ hasText: id });
     await expect(ticket.locator(".ticket-details")).toContainText("€");
+    await expect(ticket).toContainText("Вагон 2, място 18");
     await ticket.getByRole("button", { name: "Покажи QR" }).click();
     const dialog = page.getByRole("dialog", { name: "QR код на билета" });
     await expect(dialog).toBeVisible();
