@@ -1,9 +1,14 @@
 # „Нишка“ · 01 — References
 
-Status: **not yet studied in a live browser.** Phase 0–1 were built from the principles in the brief
-(cinematic stage, split-flap numbers, spotlight nav, glass dock, dynamic island, ⌘K palette, SVG
-line drawing). Before Phase 2 is signed off, each reference is opened with JavaScript on and this file
-records what was actually looked at, what we take, and what we do differently.
+Studied in a live browser (JavaScript on) on 2026-11-30, after Phase 1:
+
+- **getlayers.ai** home: a light, centred headline inside a large rounded, grainy dark frame; a glass
+  nav pill with small "New" badges; one bright pill CTA with an icon disc. The *Departure Board* layer
+  is premium (description only: split-flap tiles clattering in on a departures board).
+- **vengenceui.com** *Spotlight Navbar*: a catalogue of navbars, docks and loaders (MIT); preview
+  only, no code taken.
+- **skiper-ui.com** *Dynamic island* (skiper2): a black pill that morphs between states.
+- **animmasterlib.dev** *SVG animations*: paid; previews are locked, only the categories were visible.
 
 | Reference | Principle we take | Our original version |
 |---|---|---|
