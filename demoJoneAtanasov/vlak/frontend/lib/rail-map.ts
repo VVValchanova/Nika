@@ -25,11 +25,12 @@ export const geoLabels: { name: string; position: Point; kind?: string }[] = [
 ];
 
 /** „Нощен експрес“ map palette; mirrors the CSS tokens (MapLibre cannot read custom properties). */
+/** „Нишка“ map palette; mirrors app/styles/tokens.css (MapLibre cannot read CSS custom properties). */
 export const mapColors = {
-  light: { water: "#DCE3EC", land: "#E4E4DE", country: "#F7F7F4", outline: "rgba(10,12,16,.22)",
-    network: "#5F6573", route: "#2F5BEA", glow: "rgba(47,91,234,.22)", fog: "#ECECE7", sky: "#F4F4F1" },
-  dark: { water: "#0A1220", land: "#090A0D", country: "#0D0F13", outline: "rgba(255,255,255,.16)",
-    network: "#848C9B", route: "#5B8CFF", glow: "rgba(91,140,255,.35)", fog: "#0D0F13", sky: "#07080A" },
+  light: { water: "#E4E8EE", land: "#E9E6DF", country: "#FBFAF7", outline: "rgba(10,12,20,.2)",
+    network: "#4A4F5C", route: "#D9452B", glow: "rgba(217,69,43,.22)", fog: "#F5F3EE", sky: "#F5F3EE" },
+  dark: { water: "#080B14", land: "#090A10", country: "#10131C", outline: "rgba(255,255,255,.16)",
+    network: "#A6ACBC", route: "#FF7A59", glow: "rgba(255,122,89,.35)", fog: "#0C0E15", sky: "#06070B" },
 };
 
 export function mapStyle(): StyleSpecification {

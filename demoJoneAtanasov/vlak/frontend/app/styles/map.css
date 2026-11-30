@@ -1,124 +1,74 @@
-/* MapLibre map in „Нощен експрес“ tokens: dark land, signal-blue route, glass controls. */
+/*
+ * map.css — the MapLibre map as glowing cartography (dark) / porcelain cartography (light):
+ * a floating glass toolbar for 2D/3D and zoom, thread-lit route, station buttons as nodes.
+ */
 
 .rail-map {
-  position: relative; isolation: isolate;
-  height: clamp(380px, 62vh, 640px);
-  border: 1px solid var(--line); border-radius: var(--r-card);
-  background: var(--sea); overflow: hidden;
-  box-shadow: var(--highlight);
+  position: relative; isolation: isolate; height: clamp(420px, 66vh, 680px); overflow: hidden;
+  border-radius: var(--r-32); background: var(--bg-elevated); border: 1px solid var(--glass-border); box-shadow: var(--highlight), var(--shadow-soft);
 }
 .rail-map-canvas { position: absolute; inset: 0; }
 .rail-map-canvas[hidden] { display: none; }
-.rail-map .maplibregl-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.rail-map .maplibregl-canvas:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--thread-2); }
 
-/* Glass control group, top right. */
 .map-overlay-controls, .map-mode {
-  position: absolute; z-index: 3; right: 14px;
-  display: flex; flex-direction: column; padding: 4px; gap: 2px;
-  border: 1px solid var(--line-strong); border-radius: 16px;
-  background: var(--glass); box-shadow: var(--highlight);
-  backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+  position: absolute; z-index: 3; right: 16px; display: flex; flex-direction: column; gap: 2px; padding: 5px;
+  border-radius: 22px; background: var(--nav-glass); border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px) saturate(150%); -webkit-backdrop-filter: blur(14px) saturate(150%); box-shadow: var(--highlight), var(--shadow-soft);
 }
-.map-overlay-controls { top: 14px; }
-.map-mode { top: auto; bottom: 46px; flex-direction: row; }
+.map-overlay-controls { top: 16px; }
+.map-mode { bottom: 52px; flex-direction: row; }
 .map-tool, .map-mode button {
-  width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 12px;
-  background: transparent; color: var(--text); box-shadow: none;
+  display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 17px;
+  background: transparent !important; color: var(--text) !important; cursor: pointer; font-weight: 650;
 }
-.map-tool:hover:not(:disabled), .map-mode button:hover:not(:disabled) { background: var(--surface-2); box-shadow: none; }
-.map-mode button { font-family: var(--font-mono); font-size: var(--fs-14); font-weight: 650; color: var(--text-2); }
-.map-mode button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border: 0; }
-
+.map-tool:hover, .map-mode button:hover:not(:disabled) { background: var(--glass-2) !important; }
+.map-mode button[aria-pressed="true"] { background: var(--primary) !important; color: var(--on-primary) !important; box-shadow: none !important; }
 .map-feedback, .map-route-key {
-  position: absolute; z-index: 3; left: 14px;
-  display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px;
-  border-radius: var(--r-pill); border: 1px solid var(--line-strong);
-  background: var(--glass-strong); backdrop-filter: blur(18px);
-  font-size: var(--fs-12); font-weight: 600; color: var(--text);
+  position: absolute; z-index: 3; left: 16px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px;
+  border-radius: var(--r-full); background: var(--nav-glass); border: 1px solid var(--glass-border); backdrop-filter: blur(14px);
+  font-size: var(--tiny); font-weight: 600;
 }
-.map-feedback { top: 14px; max-width: calc(100% - 90px); }
-.map-route-key { bottom: 46px; }
-.map-route-key i { width: 18px; height: 3px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+.map-feedback { top: 16px; max-width: calc(100% - 100px); }
+.map-route-key { bottom: 52px; }
+.map-route-key i { width: 22px; height: 3px; border-radius: 2px; background: var(--thread); }
+.map-attribution { position: absolute; z-index: 3; right: 0; bottom: 0; padding: 7px 14px; border-top-left-radius: 14px; background: var(--nav-glass); font-size: 12px; color: var(--text-muted); }
+.map-attribution a { color: var(--text-muted); }
 
-.map-attribution {
-  position: absolute; z-index: 3; right: 0; bottom: 0;
-  padding: 6px 12px; border-top-left-radius: 12px;
-  background: var(--glass-strong); font-size: 11px; color: var(--text-2);
-}
-.map-attribution a { color: var(--text-2); text-decoration: underline; text-decoration-color: var(--line-strong); }
-
-/* Markers */
-.station-pin, .train-pin, .place-label {
-  position: relative; padding: 0; border: 0; background: none; box-shadow: none;
-  font-family: var(--font-sans); white-space: nowrap;
-}
-.station-pin {
-  display: grid; place-items: center;
-  width: 24px; height: 24px; min-height: 24px; border-radius: 50%; cursor: pointer;
-}
-.station-pin::before {
-  content: ""; width: 6px; height: 6px; border-radius: 50%;
-  background: var(--text-2); box-shadow: 0 0 0 2px var(--bg-raised);
-  transition: transform var(--dur-2) var(--ease-out), background var(--dur-1), box-shadow var(--dur-2);
-}
+/* Station nodes are real buttons („Гара Варна“). */
+.station-pin, .train-pin, .place-label { position: relative; padding: 0; border: 0; background: none; font-family: var(--font-sans); white-space: nowrap; }
+.station-pin { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; }
+.station-pin::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); box-shadow: 0 0 0 3px var(--bg-elevated); transition: transform var(--t-micro) var(--ease-out); }
 .station-pin span {
-  position: absolute; left: 50%; bottom: calc(100% - 2px); translate: -50% 0;
-  padding: 2px 8px; border-radius: var(--r-pill);
-  background: var(--glass-strong); border: 1px solid var(--line);
-  font-size: 11px; font-weight: 600; color: var(--text);
-  opacity: 0; pointer-events: none; transition: opacity var(--dur-1);
+  position: absolute; left: 50%; bottom: calc(100% + 2px); translate: -50% 0; padding: 3px 9px; border-radius: var(--r-full);
+  background: var(--nav-glass); border: 1px solid var(--glass-border); font-size: 12px; font-weight: 600; color: var(--text);
+  opacity: .85; pointer-events: none;
 }
-.station-pin:hover:not(:disabled), .station-pin:focus-visible { box-shadow: none; }
-.station-pin:hover span, .station-pin:focus-visible span, .station-pin[data-active="true"] span { opacity: 1; }
-.station-pin:hover::before { background: var(--text); transform: scale(1.3); }
-.station-pin[data-active="true"]::before {
-  width: 10px; height: 10px; background: var(--bg);
-  box-shadow: 0 0 0 2.5px var(--accent), 0 0 14px var(--accent-glow);
-  animation: stop-in var(--dur-3) var(--ease-out) var(--stop-delay, 0ms) both;
-}
-.station-pin[data-active="true"] span { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
-@keyframes stop-in { from { transform: scale(0); } to { transform: none; } }
+.station-pin:hover::before { transform: scale(1.4); background: var(--text); }
+.station-pin[data-active="true"]::before { width: 12px; height: 12px; background: var(--thread-2); box-shadow: 0 0 0 3px var(--bg-elevated), 0 0 16px var(--thread-glow); }
+.station-pin[data-active="true"] span { opacity: 1; box-shadow: inset 0 0 0 1.5px var(--thread-2); }
+.station-pin:focus-visible { box-shadow: var(--focus-ring); }
 
 .train-pin {
-  display: grid; place-items: center;
-  width: 34px; height: 34px; min-height: 34px; border-radius: 50%; cursor: pointer;
-  background: var(--primary) url("/map/train-marker.svg") center / 20px 18px no-repeat;
-  border: 2px solid var(--bg);
-  box-shadow: 0 0 0 1px var(--line-strong), 0 0 18px -2px var(--accent-glow);
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+  background: var(--primary) url("/map/train-marker.svg") center / 20px 18px no-repeat; border: 2px solid var(--bg-elevated);
+  box-shadow: 0 0 0 1px var(--glass-border-strong), 0 8px 20px -6px var(--thread-glow);
 }
-:root[data-theme="dark"] .train-pin { background-color: #F3F4F6; }
-.train-pin span {
-  position: absolute; left: 50%; top: calc(100% + 4px); translate: -50% 0;
-  padding: 1px 7px; border-radius: var(--r-pill); background: var(--glass-strong); border: 1px solid var(--line);
-  font-family: var(--font-mono); font-size: 10px; font-weight: 600; color: var(--text);
-}
-.train-pin[data-active="true"] { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft), 0 0 26px var(--accent-glow); }
-.train-pin:hover:not(:disabled) { box-shadow: 0 0 0 4px var(--accent-soft); }
-
+:root[data-theme="dark"] .train-pin { background-color: #F4F5F8; }
+.train-pin span { position: absolute; left: 50%; top: calc(100% + 4px); translate: -50% 0; padding: 1px 8px; border-radius: var(--r-full); background: var(--nav-glass); font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--text); }
+.train-pin[data-active="true"] { box-shadow: 0 0 0 3px var(--thread-2), 0 0 24px var(--thread-glow); }
 .place-label { pointer-events: none; }
-.place-label span {
-  font-family: var(--font-mono); font-size: 10px; letter-spacing: .2em; text-transform: uppercase;
-  color: var(--text-3); opacity: .75;
-}
-.place-label.water span { font-family: var(--font-sans); font-style: italic; letter-spacing: .04em; text-transform: none; font-size: 12px; }
-.place-label.relief span { letter-spacing: .12em; font-size: 9px; }
+.place-label span { font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--text-subtle); }
+.place-label.water span { font-style: italic; letter-spacing: .04em; text-transform: none; font-size: 13px; }
+.place-label.relief span { font-size: 10px; letter-spacing: .1em; }
 
-/* SVG fallback when WebGL is unavailable */
 .map-fallback { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
 .fallback-world { position: absolute; inset: 0; transform-origin: center; }
 .fallback-world svg { width: 100%; height: 100%; }
-.fallback-country { fill: var(--bg); stroke: var(--line-strong); stroke-width: .8; }
-.fallback-bulgaria { fill: var(--bg-raised); stroke: var(--line-strong); stroke-width: 1; }
-.fallback-network { fill: none; stroke: var(--text-3); stroke-opacity: .6; stroke-width: 1.2; }
-.fallback-route { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 6px var(--accent-glow)); }
+.fallback-country { fill: var(--bg); stroke: var(--glass-border-strong); stroke-width: .8; }
+.fallback-bulgaria { fill: var(--bg-elevated); stroke: var(--glass-border-strong); stroke-width: 1; }
+.fallback-network { fill: none; stroke: var(--net-line); stroke-opacity: .5; stroke-width: 1.2; }
+.fallback-route { fill: none; stroke: var(--thread-2); stroke-width: 3; stroke-linecap: round; }
 .map-fallback .station-pin, .map-fallback .train-pin { position: absolute; translate: -50% -50%; }
 
-@media (max-width: 599px) {
-  .rail-map { height: 440px; border-radius: 18px; }
-  .map-mode { bottom: 40px; }
-  .map-route-key { bottom: 40px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .station-pin[data-active="true"]::before { animation: none; }
-}
+@media (max-width: 599px) { .rail-map { height: 460px; border-radius: var(--r-24); } }

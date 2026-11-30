@@ -1,106 +1,150 @@
-/* „Нощен експрес“ — design tokens. Dark is the identity theme; Daylight is a full theme. */
+/*
+ * tokens.css — „Нишка“ design tokens. Components use only these names, never raw hex.
+ * Dark „Нощ“ is the default identity; light „Ден“ is a full theme. Every text/surface
+ * pair is checked by tests/tokens.spec.ts (WCAG AA).
+ */
 
 @font-face {
-  /* Metric-matched local fallback so swapping in Onest does not shift layout. */
-  font-family: "Onest Fallback";
+  /* Metric-matched local fallback so swapping in the web font does not shift layout. */
+  font-family: "Nika Fallback";
   src: local("Arial"), local("Helvetica Neue"), local("Roboto");
-  size-adjust: 103%;
-  ascent-override: 96%;
-  descent-override: 25%;
+  size-adjust: 102%;
+  ascent-override: 94%;
+  descent-override: 24%;
   line-gap-override: 0%;
 }
 
-@font-face {
-  font-family: "Mono Fallback";
-  src: local("Consolas"), local("Menlo"), local("DejaVu Sans Mono");
-  size-adjust: 101%;
-}
-
-:root {
+:root, [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #07080A;
-  --bg-raised: #0D0F13;
-  --surface-1: #12151A;
-  --surface-2: #191D24;
-  --line: rgb(255 255 255 / .08);
-  --line-strong: rgb(255 255 255 / .16);
-  --text: #F3F4F6;
-  --text-2: #A3AAB6;
-  --text-3: #848C9B; /* lifted from #7C8493: ≥ 4.5:1 on every surface */
-  --primary: #F3F4F6;
-  --on-primary: #07080A;
-  --accent: #5B8CFF;
-  --accent-glow: rgb(91 140 255 / .35);
-  --accent-soft: rgb(91 140 255 / .12);
-  --ok: #3DDC97;
-  --warn: #FFC24B;
-  --bad: #FF5D73;
-  --ok-soft: rgb(61 220 151 / .12);
-  --warn-soft: rgb(255 194 75 / .12);
-  --bad-soft: rgb(255 93 115 / .12);
-  --ticket-paper: #F4F1EA;
-  --ticket-ink: #0A0C10;
-  --ticket-ink-2: #4E5360;
-  --highlight: inset 0 1px 0 rgb(255 255 255 / .06);
-  --glass: rgb(13 15 19 / .8);
-  --glass-strong: rgb(13 15 19 / .82);
-  --float-shadow: 0 24px 64px -16px rgb(0 0 0 / .65);
-  --sea: #0A1220;
-  --grain-opacity: .028;
+  /* Surfaces */
+  --bg: #06070B;
+  --bg-elevated: #0C0E15;
+  --glass-1: rgb(255 255 255 / .04);
+  --glass-2: rgb(255 255 255 / .07);
+  --glass-3: rgb(255 255 255 / .11);
+  --glass-border: rgb(255 255 255 / .10);
+  --glass-border-strong: rgb(255 255 255 / .18);
+  --glass-fill: linear-gradient(180deg, rgb(255 255 255 / .06), rgb(255 255 255 / .02));
+  --nav-glass: rgb(12 14 21 / .72);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / .08);
+  --shadow-float: 0 30px 80px -24px rgb(0 0 0 / .7);
+  --shadow-soft: 0 18px 40px -24px rgb(0 0 0 / .8);
+  --scrim: rgb(2 3 6 / .62);
 
-  --font-sans: "Onest Variable", "Onest Fallback", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono Variable", "Mono Fallback", ui-monospace, monospace;
+  /* Text */
+  --text: #F3F4F8;
+  --text-muted: #A6ACBC;
+  --text-subtle: #8A90A4; /* lifted from #7F859A: ≥ 4.5:1 on every raised surface */
 
-  --fs-12: .75rem; --fs-14: .875rem; --fs-16: 1rem; --fs-18: 1.125rem; --fs-22: 1.375rem;
-  --fs-28: 1.75rem; --fs-40: 2.5rem; --fs-56: 3.5rem; --fs-hero: clamp(3.5rem, 8vw, 7.5rem);
+  /* Actions */
+  --primary: #F4F5F8;
+  --on-primary: #06070B;
 
-  --r-input: 8px; --r-button: 14px; --r-card: 22px; --r-hero: 32px; --r-pill: 999px;
+  /* The thread: dusk over the tracks. Brand only — never body text or large flat areas. */
+  --thread-1: #FFC861;
+  --thread-2: #FF7A59;
+  --thread-3: #8A7CFF;
+  --thread: linear-gradient(90deg, var(--thread-1), var(--thread-2) 55%, var(--thread-3));
+  --thread-glow: rgb(255 122 89 / .35);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--thread-2), 0 0 18px 2px var(--thread-glow);
 
-  --dur-1: 140ms; --dur-2: 240ms; --dur-3: 420ms; --dur-4: 800ms;
-  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  /* Network field */
+  --net-line: #A6ACBC;
+  --net-border: #5D6378;
+  --horizon: rgb(255 122 89 / .22);
+  --horizon-2: rgb(138 124 255 / .18);
 
-  --page: 1280px;
-  --gutter: 24px;
-  --section: 140px;
-  --masthead: 68px;
+  /* Status (also drives thread states) */
+  --ok-solid: #3DDC97;  --ok-on: #06070B;  --ok-fg: #3DDC97;  --ok-bg: rgb(61 220 151 / .12);  --ok-border: rgb(61 220 151 / .35);
+  --delay-solid: #FFB547; --delay-on: #06070B; --delay-fg: #FFB547; --delay-bg: rgb(255 181 71 / .12); --delay-border: rgb(255 181 71 / .35);
+  --bad-solid: #FF4D5E; --bad-on: #06070B; --bad-fg: #FF6B79; --bad-bg: rgb(255 77 94 / .12); --bad-border: rgb(255 77 94 / .38);
+  --info-solid: #8EA2FF; --info-on: #06070B; --info-fg: #8EA2FF; --info-bg: rgb(142 162 255 / .12); --info-border: rgb(142 162 255 / .35);
+
+  /* Boarding pass: printed paper and ink in both themes */
+  --pass-paper: #F6F2E9;
+  --pass-ink: #0A0C10;
+  --pass-ink-2: #4B4F5A;
+  --pass-rule: rgb(10 12 16 / .14);
+
+  /* Grain */
+  --grain: .03;
+
+  /* Type */
+  --font-sans: "Geologica Variable", "Nika Fallback", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "Consolas", monospace;
+  --display: clamp(3rem, 2rem + 5vw, 7.5rem);
+  --h1: clamp(2.5rem, 1.8rem + 3vw, 4.5rem);
+  --h2: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+  --h3: 1.375rem;
+  --body: 1.0625rem;
+  --small: .9375rem;
+  --tiny: .8125rem;
+
+  /* Shape */
+  --r-12: 12px; --r-18: 18px; --r-24: 24px; --r-32: 32px; --r-full: 999px;
+
+  /* Space (8-pt) */
+  --s-1: 8px; --s-2: 16px; --s-3: 24px; --s-4: 32px; --s-5: 40px; --s-6: 48px; --s-8: 64px; --s-10: 80px;
+  --section: clamp(96px, 12vw, 192px);
+  --page: 1240px;
+  --gutter: clamp(16px, 4vw, 40px);
+  --nav-h: 64px;
   --dock-space: 0px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --t-micro: 150ms;
+  --t-ui: 280ms;
+  --t-hero: 900ms;
 }
 
-:root[data-theme="light"] {
+:root[data-theme="light"], [data-theme="light"] {
   color-scheme: light;
-  --bg: #F4F4F1;
-  --bg-raised: #ECECE7;
-  --surface-1: #FFFFFF;
-  --surface-2: #F7F7F4;
-  --line: rgb(10 12 16 / .09);
-  --line-strong: rgb(10 12 16 / .18);
-  --text: #0A0C10;
-  --text-2: #4A505C;
-  --text-3: #5F6573;
-  --primary: #0A0C10;
-  --on-primary: #FFFFFF;
-  --accent: #2F5BEA;
-  --accent-glow: rgb(47 91 234 / .28);
-  --accent-soft: rgb(47 91 234 / .09);
-  --ok: #0E7A4E;
-  --warn: #8A5A00;
-  --bad: #C8243C;
-  --ok-soft: rgb(14 122 78 / .09);
-  --warn-soft: rgb(138 90 0 / .09);
-  --bad-soft: rgb(200 36 60 / .08);
-  --highlight: inset 0 1px 0 rgb(255 255 255 / .9);
-  --glass: rgb(244 244 241 / .82);
-  --glass-strong: rgb(255 255 255 / .86);
-  --float-shadow: 0 24px 60px -20px rgb(10 12 16 / .28);
-  --sea: #DCE3EC;
-  --grain-opacity: 0;
-}
 
-@media (min-width: 900px) {
-  :root { --gutter: 32px; }
+  --bg: #F5F3EE;
+  --bg-elevated: #FFFFFF;
+  --glass-1: rgb(255 255 255 / .72);
+  --glass-2: #FFFFFF;
+  --glass-3: #F0EEE8;
+  --glass-border: rgb(10 12 20 / .07);
+  --glass-border-strong: rgb(10 12 20 / .14);
+  --glass-fill: linear-gradient(180deg, #FFFFFF, #FBFAF7);
+  --nav-glass: rgb(255 255 255 / .78);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 1);
+  --shadow-float: 0 30px 60px -30px rgb(20 24 40 / .22), 0 2px 6px -2px rgb(20 24 40 / .06);
+  --shadow-soft: 0 30px 60px -30px rgb(20 24 40 / .18);
+  --scrim: rgb(20 22 30 / .38);
+
+  --text: #0B0D12;
+  --text-muted: #4A4F5C;
+  --text-subtle: #5E6372;
+
+  --primary: #0B0D12;
+  --on-primary: #FFFFFF;
+
+  --thread-1: #B36B00;
+  --thread-2: #D9452B;
+  --thread-3: #5B4BFF;
+  --thread-glow: rgb(217 69 43 / .22);
+  /* Composite tokens are resolved where declared, so the light scope restates them. */
+  --thread: linear-gradient(90deg, var(--thread-1), var(--thread-2) 55%, var(--thread-3));
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--thread-2), 0 0 18px 2px var(--thread-glow);
+
+  --net-line: #4A4F5C;
+  --net-border: #9A9EAB;
+  --horizon: rgb(255 160 110 / .32);
+  --horizon-2: rgb(140 128 255 / .2);
+
+  --ok-solid: #0B7A4A;  --ok-on: #FFFFFF; --ok-fg: #0A6A40;  --ok-bg: rgb(14 138 85 / .09);  --ok-border: rgb(14 138 85 / .3);
+  --delay-solid: #925800; --delay-on: #FFFFFF; --delay-fg: #8A5300; --delay-bg: rgb(178 107 0 / .1); --delay-border: rgb(178 107 0 / .32);
+  --bad-solid: #C21D35; --bad-on: #FFFFFF; --bad-fg: #C21D35; --bad-bg: rgb(194 29 53 / .08); --bad-border: rgb(194 29 53 / .3);
+  --info-solid: #3F4FD8; --info-on: #FFFFFF; --info-fg: #3F4FD8; --info-bg: rgb(63 79 216 / .08); --info-border: rgb(63 79 216 / .3);
+
+  --grain: 0;
 }
 
 @media (max-width: 899px) {
-  :root { --section: 84px; --masthead: 60px; --dock-space: calc(84px + env(safe-area-inset-bottom)); }
+  :root { --nav-h: 56px; --dock-space: calc(88px + env(safe-area-inset-bottom)); --body: 1.0625rem; }
 }

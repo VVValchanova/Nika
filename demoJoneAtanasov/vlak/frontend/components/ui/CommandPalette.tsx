@@ -1,97 +1,72 @@
 "use client";
+/*
+ * CommandPalette — ⌘K / Ctrl+K for the admin tool: jump to a line, an article or a report,
+ * or run an action. A native <dialog> gives focus trapping and Esc; arrows + Enter pick.
+ */
+import { CornerDownLeft, Search } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { Kbd } from "./Kbd";
 
-import { ArrowRight, CornerDownLeft, MapPin, Search } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { api, localDate } from "../../lib/api";
-import type { Profile, Station } from "../../lib/types";
+export type Command = { id: string; label: string; group: string; icon?: ReactNode; run: () => void };
 
-type Entry = { label: string; hint: string; href: string; kind: "page" | "station" };
-
-const pages: Entry[] = [
-  ["Разписание", "/timetable"], ["Моите билети", "/tickets"], ["Радар на влаковете", "/radar"],
-  ["Помощник Nika", "/assistant"], ["Новини и съобщения", "/news"], ["Инфо център", "/info"],
-  ["Ръководство", "/guide"], ["Подай сигнал", "/reports"], ["Инсталиране", "/install"],
-].map(([label, href]) => ({ label, href, hint: "Страница", kind: "page" as const }));
-
-/** ⌘K / Ctrl+K: jump to a page, a ticket or trains towards a station. */
-export function CommandPalette({ user }: { user: Profile | null }) {
+export function CommandPalette({ commands, open, onOpenChange }: {
+  commands: Command[]; open: boolean; onOpenChange: (open: boolean) => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const router = useRouter();
   const list = useId();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  const [stations, setStations] = useState<Station[]>();
-
-  function open() {
-    if (!dialog.current || dialog.current.open) return;
-    setQuery("");
-    setActive(0);
-    dialog.current.showModal();
-    input.current?.focus();
-    if (!stations) api<Station[]>("/stations").then(setStations).catch(() => setStations([]));
-  }
 
   useEffect(() => {
     function key(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        open();
-      }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); onOpenChange(true); }
     }
     window.addEventListener("keydown", key);
-    window.addEventListener("nika:palette", open);
-    return () => { window.removeEventListener("keydown", key); window.removeEventListener("nika:palette", open); };
-  });
+    return () => window.removeEventListener("keydown", key);
+  }, [onOpenChange]);
 
-  const entries = useMemo(() => {
-    const day = localDate();
-    const all: Entry[] = [
-      ...pages,
-      ...(user ? [{ label: "Профил", href: "/profile", hint: "Страница", kind: "page" as const }] :
-        [{ label: "Вход", href: "/login", hint: "Страница", kind: "page" as const }]),
-      ...(user && user.role !== "passenger" ? [{ label: "Проверка на билет", href: "/scanner", hint: "Кондуктор", kind: "page" as const }] : []),
-      ...(user?.role === "admin" ? [{ label: "Управление", href: "/admin", hint: "Администратор", kind: "page" as const }] : []),
-      ...(stations ?? []).map(station => ({
-        label: `Влакове до ${station.name}`, kind: "station" as const, hint: "Гара",
-        href: "/timetable?" + new URLSearchParams({ a: station.name === "София" ? "Пловдив" : "София", b: station.name, date: day }),
-      })),
-    ];
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (open && !element.open) { element.showModal(); input.current?.focus(); }
+    if (!open && element.open) element.close();
+  }, [open]);
+
+  const shown = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase("bg");
-    return (needle ? all.filter(entry => entry.label.toLocaleLowerCase("bg").includes(needle)) : all).slice(0, 9);
-  }, [query, stations, user]);
+    return (needle ? commands.filter(command => command.label.toLocaleLowerCase("bg").includes(needle)) : commands).slice(0, 12);
+  }, [commands, query]);
 
-  function go(entry: Entry | undefined) {
-    if (!entry) return;
-    dialog.current?.close();
-    router.push(entry.href);
+  function run(command?: Command) {
+    if (!command) return;
+    onOpenChange(false);
+    setQuery("");
+    command.run();
   }
 
-  return <dialog ref={dialog} className="palette" aria-label="Бърз преход" onClick={event => {
-    if (event.target === dialog.current) dialog.current.close();
-  }}>
+  return <dialog ref={dialog} className="palette" aria-label="Команди" onClose={() => onOpenChange(false)}
+    onClick={event => { if (event.target === dialog.current) onOpenChange(false); }}>
     <div className="palette-search">
       <Search size={18} aria-hidden="true"/>
-      <input ref={input} value={query} placeholder="Гара, страница или билет…" aria-label="Търсене"
+      <input ref={input} value={query} placeholder="Линия, публикация, сигнал или действие…" aria-label="Търсене на команда"
         role="combobox" aria-expanded="true" aria-controls={list}
-        aria-activedescendant={entries[active] ? `${list}-${active}` : undefined}
+        aria-activedescendant={shown[active] ? `${list}-${active}` : undefined}
         onChange={event => { setQuery(event.target.value); setActive(0); }}
         onKeyDown={event => {
-          if (event.key === "ArrowDown") { event.preventDefault(); setActive(value => Math.min(entries.length - 1, value + 1)); }
+          if (event.key === "ArrowDown") { event.preventDefault(); setActive(value => Math.min(shown.length - 1, value + 1)); }
           if (event.key === "ArrowUp") { event.preventDefault(); setActive(value => Math.max(0, value - 1)); }
-          if (event.key === "Enter") { event.preventDefault(); go(entries[active]); }
+          if (event.key === "Enter") { event.preventDefault(); run(shown[active]); }
         }}/>
-      <kbd>Esc</kbd>
+      <Kbd>Esc</Kbd>
     </div>
     <ul id={list} role="listbox" aria-label="Резултати">
-      {entries.map((entry, index) => <li key={entry.href + entry.label} id={`${list}-${index}`} role="option"
-        aria-selected={index === active} onPointerEnter={() => setActive(index)} onClick={() => go(entry)}>
-        {entry.kind === "station" ? <MapPin size={16} aria-hidden="true"/> : <ArrowRight size={16} aria-hidden="true"/>}
-        <span>{entry.label}</span><small>{entry.hint}</small>
+      {shown.map((command, index) => <li key={command.id} id={`${list}-${index}`} role="option" aria-selected={index === active}
+        onPointerEnter={() => setActive(index)} onClick={() => run(command)}>
+        {command.icon}<span>{command.label}</span><small>{command.group}</small>
         {index === active && <CornerDownLeft size={14} aria-hidden="true"/>}
       </li>)}
-      {!entries.length && <li className="palette-empty">Няма съвпадения.</li>}
+      {!shown.length && <li className="palette-empty" role="option" aria-selected="false">Няма съвпадения.</li>}
     </ul>
   </dialog>;
 }

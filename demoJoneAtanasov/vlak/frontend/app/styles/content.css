@@ -1,0 +1,82 @@
+/*
+ * content.css — shared screen patterns (page heading, panels, forms, notices, prose).
+ * Phases 3–6 give each screen family its own file; until a screen is rebuilt these keep
+ * it usable in the „Нишка“ tokens.
+ */
+
+.heading { display: grid; gap: 16px; max-width: 860px; margin-bottom: 48px; }
+.heading h1 { font-weight: 300; }
+.heading p { color: var(--text-muted); font-size: 1.1875rem; max-width: 60ch; }
+
+.panel { padding: 32px; margin-bottom: 16px; border-radius: var(--r-32); background: var(--glass-fill); border: 1px solid var(--glass-border); box-shadow: var(--highlight), var(--shadow-soft); }
+.panel h2 { font-size: var(--h3); margin-bottom: 14px; }
+.form { display: grid; gap: 20px; }
+.form.narrow { max-width: 520px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.checkbox { display: flex; align-items: center; gap: 10px; color: var(--text); min-height: 48px; }
+.secondary:not(.button) { background: var(--glass-2) !important; color: var(--text) !important; border: 1px solid var(--glass-border) !important; }
+[aria-pressed="true"].secondary:not(.button) { box-shadow: inset 0 0 0 1.5px var(--thread-2); }
+
+.notice { display: flex; align-items: flex-start; gap: 10px; padding: 16px 18px; margin: 0 0 16px; border-radius: var(--r-18); background: var(--delay-bg); border: 1px solid var(--delay-border); color: var(--text); }
+.notice svg { flex: none; color: var(--delay-fg); margin-top: 3px; }
+.success-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 20px; margin-bottom: 16px; border-radius: var(--r-18); background: var(--ok-bg); border: 1px solid var(--ok-border); font-weight: 560; }
+.success-banner svg { color: var(--ok-fg); }
+.status { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border-radius: var(--r-full); border: 1px solid var(--glass-border); background: var(--glass-1); color: var(--text-muted); font-size: var(--tiny); font-weight: 600; }
+.status.good { color: var(--ok-fg); background: var(--ok-bg); border-color: var(--ok-border); }
+.status.warning { color: var(--delay-fg); background: var(--delay-bg); border-color: var(--delay-border); }
+.result-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: var(--text-muted); font-size: var(--small); }
+.result-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.skeletons { display: grid; gap: 10px; }
+.skeletons i { display: block; height: 18px; border-radius: 9px; background: linear-gradient(90deg, var(--glass-2) 0 35%, var(--glass-3) 50%, var(--glass-2) 65% 100%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
+.skeletons i:nth-child(2) { width: 80%; } .skeletons i:nth-child(3) { width: 60%; }
+.empty { display: grid; justify-items: start; gap: 12px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.prose { max-width: 72ch; }
+.prose p + p, .prose h2 + p { margin-top: 12px; }
+.prose h2:not(:first-child) { margin-top: 32px; }
+.link-list { display: grid; padding: 8px; }
+.link-list a { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; min-height: 64px; padding: 0 18px; border-radius: var(--r-18); text-decoration: none; }
+.link-list a:hover { background: var(--glass-2); }
+.station-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px 16px; }
+.station-list li { display: flex; gap: 8px; align-items: center; }
+.guide { display: grid; gap: 32px; padding-left: 1.4em; }
+.chat-page { height: min(72svh, 760px); padding: 0; overflow: hidden; }
+
+/* Interim layouts for timetable, purchase, tickets, radar and scanner (rebuilt in Phases 3–4). */
+.journey { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; margin: 14px 0; }
+.journey > div:not(.journey-line) { display: grid; }
+.journey strong { font-size: 1.75rem; font-weight: 600; letter-spacing: -.03em; }
+.journey span { color: var(--text-muted); }
+.journey-line { height: 2px; background: var(--thread); display: grid; place-items: center; color: var(--text-muted); }
+.journey-line svg { background: var(--bg-elevated); padding: 0 6px; width: 30px; }
+.result { display: grid; grid-template-columns: 1fr auto; gap: 20px; }
+.result-action { display: grid; justify-items: end; align-content: center; gap: 6px; }
+.result-action strong { font-size: 1.5rem; }
+.train-id { color: var(--text-subtle); font-family: var(--font-mono); font-size: var(--tiny); }
+.station-timeline:not(.route-thread) { list-style: none; display: grid; gap: 10px; padding-left: 18px; border-left: 3px solid var(--thread-2); }
+.station-timeline:not(.route-thread) li { display: flex; justify-content: space-between; gap: 12px; }
+.schedule-grid, .checkout-layout, .scanner-grid, .radar-layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+.checkout-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--glass-border-strong); }
+.checkout-total strong { font-size: 1.75rem; }
+.steps { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.ticket-qr { display: grid; justify-items: center; gap: 12px; padding: 24px; background: #fff; border-radius: var(--r-24); color: #0A0C10; }
+.qr-dialog { border: 1px solid var(--glass-border-strong); border-radius: var(--r-32); background: var(--bg-elevated); color: var(--text); padding: 24px; }
+.qr-dialog::backdrop { background: var(--scrim); }
+.qr-dialog header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 12px; }
+.scan-result { display: flex; gap: 12px; padding: 18px; border-radius: var(--r-18); border: 1px solid var(--glass-border-strong); }
+.scan-result.valid { background: var(--ok-bg); border-color: var(--ok-border); }
+.scan-result.invalid { background: var(--bad-bg); border-color: var(--bad-border); }
+.viewfinder { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: var(--r-24); background: var(--bg); overflow: hidden; }
+.viewfinder video { width: 100%; height: 100%; object-fit: cover; }
+.train-list { display: grid; gap: 8px; }
+.train-list button { justify-content: flex-start; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border-radius: var(--r-18); width: 100%; text-align: left; }
+
+@media (max-width: 899px) {
+  .schedule-grid, .checkout-layout, .scanner-grid, .radar-layout { grid-template-columns: 1fr; }
+  .panel { padding: 22px; border-radius: var(--r-24); }
+  .heading { margin-bottom: 32px; }
+  .heading p { font-size: var(--body); }
+  .result { grid-template-columns: 1fr; }
+  .result-action { justify-items: start; }
+}

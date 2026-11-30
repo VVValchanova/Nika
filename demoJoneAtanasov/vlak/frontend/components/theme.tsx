@@ -2,6 +2,7 @@
 
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
+import { Segmented } from "./ui/Segmented";
 
 const key = "vlak-appearance";
 const query = "(prefers-color-scheme: dark)";
@@ -40,23 +41,23 @@ export function usePalette() {
   return useSyncExternalStore(subscribe, snapshot, () => "system:light").split(":")[1] as Palette;
 }
 
-const choices = [["system", "Системна", Monitor], ["light", "Светла", Sun], ["dark", "Тъмна", Moon]] as const;
-
-/** Compact segmented icon control: system / light / dark. */
+/*
+ * ThemeControl — system / light („Ден“) / dark („Нощ“) as a small segmented pill with a
+ * sliding thumb. Accessible name „Тема“; the choice is applied before first paint by themeScript.
+ */
 export function ThemeControl() {
-  const [choice, palette] = useSyncExternalStore(subscribe, snapshot, () => "system:light").split(":");
+  const [choice, palette] = useSyncExternalStore(subscribe, snapshot, () => "system:light").split(":") as [Choice, Palette];
   useEffect(() => {
     document.documentElement.dataset.theme = palette;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", palette === "dark" ? "#07080A" : "#F4F4F1");
+    document.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.setAttribute("content", palette === "dark" ? "#06070B" : "#F5F3EE"));
   }, [palette]);
-  return <div className="theme-control" role="radiogroup" aria-label="Тема">
-    {choices.map(([value, label, Icon]) => <label key={value} title={label}>
-      <input type="radio" name="theme" value={value} checked={choice === value} aria-label={label} onChange={() => {
-        fallback = value;
-        try { localStorage.setItem(key, value); } catch {}
-        window.dispatchEvent(new Event(key));
-      }}/>
-      <Icon size={16} aria-hidden="true"/>
-    </label>)}
-  </div>;
+  return <Segmented label="Тема" size="sm" hideLabels value={choice} onChange={value => {
+    fallback = value;
+    try { localStorage.setItem(key, value); } catch {}
+    window.dispatchEvent(new Event(key));
+  }} options={[
+    { value: "system", label: "Системна", icon: <Monitor size={15} aria-hidden="true"/> },
+    { value: "light", label: "Светла", icon: <Sun size={15} aria-hidden="true"/> },
+    { value: "dark", label: "Тъмна", icon: <Moon size={15} aria-hidden="true"/> },
+  ]}/>;
 }

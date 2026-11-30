@@ -1,14 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import "@fontsource-variable/onest/wght.css";
+import "@fontsource-variable/geologica/wght.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
-import "./styles/ui.css";
+import "./styles/primitives.css";
+import "./styles/motion.css";
 import "./styles/shell.css";
+import "./styles/content.css";
 import "./styles/map.css";
 import "./styles/home.css";
-import "./styles/screens.css";
 import { themeScript } from "../lib/theme-script";
 import { Shell } from "../components/shell";
 import { Pwa } from "../components/pwa";
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  width: "device-width", initialScale: 1, themeColor: "#07080A", viewportFit: "cover",
+  width: "device-width", initialScale: 1, themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#06070B" }, { media: "(prefers-color-scheme: light)", color: "#F5F3EE" }], viewportFit: "cover",
 };
 
 export default function Root({ children }: { children: ReactNode }) {

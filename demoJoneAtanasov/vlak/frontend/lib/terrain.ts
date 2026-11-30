@@ -11,9 +11,9 @@ const exaggeration = 1.6;
 
 export function paintRelief(map: Map, palette: Palette) {
   if (!map.getLayer(reliefId)) return;
-  map.setPaintProperty(reliefId, "hillshade-shadow-color", palette === "dark" ? "#020305" : "#7C8190");
-  map.setPaintProperty(reliefId, "hillshade-highlight-color", palette === "dark" ? "#2A3140" : "#FFFFFF");
-  map.setPaintProperty(reliefId, "hillshade-accent-color", palette === "dark" ? "#0D0F13" : "#9AA0AC");
+  map.setPaintProperty(reliefId, "hillshade-shadow-color", palette === "dark" ? "#020306" : "#8C8A84");
+  map.setPaintProperty(reliefId, "hillshade-highlight-color", palette === "dark" ? "#2B2F40" : "#FFFFFF");
+  map.setPaintProperty(reliefId, "hillshade-accent-color", palette === "dark" ? "#10131C" : "#B5B1A8");
 }
 
 export function enableRelief(map: Map, reduce: boolean, onReady: () => void, onFailure: () => void) {

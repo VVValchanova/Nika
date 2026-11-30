@@ -1,21 +1,27 @@
 "use client";
-
+/*
+ * Home — the showpiece. The hero Stage hosts the live NetworkField; the planner sits on it.
+ * Choosing stations lights that route in the field in real time, and the next three real
+ * departures (/api/trips) slide in under the planner with split-flap times.
+ */
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MessageCircle, QrCode, Search, Ticket } from "lucide-react";
-import { motion, useReducedMotion, useScroll, useSpring } from "motion/react";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { localDate } from "../lib/api";
-import type { Article, Line, Station, Trip } from "../lib/types";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowRight } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useMemo, useState, type FormEvent } from "react";
+import { euros, localDate } from "../lib/api";
+import type { Line, Station, Trip } from "../lib/types";
 import { PlannerFields, type JourneyDraft, type StationField } from "./planner-fields";
 import { RailMap } from "./rail-map";
 import { Notice, useResource } from "./shared";
-import { Bento, BentoCard } from "./ui/Bento";
-import { FlapText } from "./ui/FlapText";
-import { LiveDot } from "./ui/LiveDot";
-import { RailCanvas } from "./ui/RailCanvas";
+import { SplitFlap } from "./ui/SplitFlap";
+import { Stage } from "./ui/Stage";
+import { delayChip } from "./ui/StatusChip";
 
-const quickStops = ["София", "Пловдив", "Варна", "Бургас", "Стара Загора"];
-const cycle = ["до Варна.", "до Бургас.", "до Пловдив.", "до Русе.", "до Видин."];
+const NetworkField = dynamic(() => import("./ui/NetworkField").then(module => module.NetworkField), { ssr: false });
+
+const quickStops = ["Пловдив", "Варна", "Бургас", "Русе", "Стара Загора"];
 const noStations: Station[] = [];
 const noLines: Line[] = [];
 const noRoute: string[] = [];
@@ -35,159 +41,72 @@ export function Home() {
   const selectedRoute = useMemo(() => selected?.via ?? (
     draft.from === draft.to ? noRoute : [draft.from, draft.to]
   ), [selected, draft.from, draft.to]);
+  const delayed = previews.value?.slice(0, 3).some(trip => trip.legs.some(leg => leg.delay > 0));
 
-  function update(next: JourneyDraft) {
-    setTouched(true);
-    setDraft(next);
-  }
-
+  function update(next: JourneyDraft) { setTouched(true); setDraft(next); }
   function choose(name: string) {
     update({ ...draft, [active]: name });
     if (active === "from") setActive("to");
   }
-
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     router.push("/timetable?" + query);
   }
 
-  return <div className="home">
-    <section className="hero" aria-labelledby="hero-title">
-      <RailCanvas stations={stations.value ?? noStations} lines={lines.value ?? noLines}
-        route={touched ? selectedRoute : noRoute}/>
-      <div className="hero-vignette" aria-hidden="true"/>
-      <div className="hero-inner">
+  return <div className="nika-home">
+    <Stage className="hero" label="hero-title">
+      <NetworkField stations={stations.value ?? noStations} lines={lines.value ?? noLines}
+        route={touched ? selectedRoute : noRoute} state={touched && delayed ? "delay" : undefined} focus="top"/>
+      <div className="hero-grid">
         <div className="hero-copy">
-          <p className="eyebrow hero-eyebrow"><LiveDot/> <span>Демонстрационна мрежа</span></p>
-          <h1 id="hero-title">
-            <span className="hero-kicker">Следваща спирка</span>
-            <span className="hero-line">България</span>
-            <span className="hero-line hero-flap"><HeroDestination stopped={touched} to={draft.to}/></span>
-          </h1>
-          <p className="hero-lede">Разписания, тестови билети с QR код и влаковете на картата. Без опашка на гишето.</p>
+          <span className="hero-chip"><i aria-hidden="true"/>Влаковете на България в джоба ви</span>
+          <h1 id="hero-title">Следваща спирка: <span className="thread-text">навсякъде.</span></h1>
+          <p className="hero-lede">Разписание, билет и място във влака за под минута. Кондукторът проверява QR кода за две секунди.</p>
         </div>
         <div className="hero-planner" id="trip-planner" tabIndex={-1}>
           <h2 className="sr-only">Планирай пътуване</h2>
-          <PlannerFields variant="hero" draft={draft} stations={stations.value} onChange={update} onFocus={setActive} onSearch={search}/>
+          <PlannerFields variant="stage" draft={draft} stations={stations.value} onChange={update} onFocus={setActive} onSearch={search}/>
           {stations.error && <Notice>{stations.error}</Notice>}
           <div className="quick-stops" role="group" aria-label={active === "from" ? "Бърз избор на начална гара" : "Бърз избор на крайна гара"}>
-            <span className="eyebrow">{active === "from" ? "От" : "До"}</span>
-            {quickStops.map(city => <button type="button" key={city} className="chip"
+            {quickStops.map(city => <button type="button" key={city} className="quick-stop"
               aria-pressed={draft[active] === city} onClick={() => choose(city)} disabled={!stations.value}>{city}</button>)}
           </div>
+          <AnimatePresence>
+            {touched && !!previews.value?.length && <motion.ol className="next-departures" aria-label="Следващи влакове"
+              initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: .35, ease: [.16, 1, .3, 1] }}>
+              {previews.value.slice(0, 3).map(trip => <li key={trip.id}>
+                <Link href={"/purchase?" + new URLSearchParams({ a: draft.from, b: draft.to, date: day, trip: trip.id })}>
+                  <SplitFlap className="nd-time" value={trip.leave}/>
+                  <span className="nd-thread" aria-hidden="true"/>
+                  <span className="nd-arrive">{trip.arrive}</span>
+                  <span className="nd-status">{delayChip(Math.max(0, ...trip.legs.map(leg => leg.delay)))}</span>
+                  <span className="nd-price">{euros(trip.price2)}</span>
+                  <ArrowRight size={18} aria-hidden="true"/>
+                </Link>
+              </li>)}
+            </motion.ol>}
+          </AnimatePresence>
+        </div>
+      </div>
+    </Stage>
+
+    <section className="home-section map-section" aria-labelledby="map-title">
+      <header className="section-head">
+        <span className="eyebrow">Карта</span>
+        <h2 id="map-title">Цялата мрежа, <span className="thread-text">на живо.</span></h2>
+        <p>Докоснете гара, за да я изберете. Превключете на 3D за релефа.</p>
+      </header>
+      <div className="map-panel">
+        <RailMap stations={stations.value ?? noStations} lines={lines.value ?? noLines} route={selectedRoute} onStation={choose}/>
+        <div className="map-strip">
+          <p><strong>{draft.from}</strong> <span aria-hidden="true">→</span> <strong>{draft.to}</strong></p>
+          {!!previews.value?.length && <label className="map-course">Покажи курс
+            <select aria-label="Покажи курс" value={selected?.id ?? ""} onChange={event => setPicked({ query, id: event.target.value })}>
+              <option value="">Избери час</option>
+              {previews.value.map(trip => <option value={trip.id} key={trip.id}>{trip.leave} · {trip.id}</option>)}
+            </select></label>}
         </div>
       </div>
     </section>
-
-    <Flow>
-      <section className="home-section map-section" aria-labelledby="map-title">
-        <header className="section-head">
-          <span className="eyebrow rail-node">01 · Маршрут</span>
-          <h2 id="map-title">Карта на България</h2>
-          <p>Докосни гара, за да я избереш. Превключи на 3D за релефа.</p>
-        </header>
-        <div className="map-stage">
-          <RailMap stations={stations.value ?? noStations} lines={lines.value ?? noLines} route={selectedRoute} onStation={choose}/>
-        </div>
-        <div className="board-strip" aria-label="Избран маршрут">
-          <div className="board-route">
-            <span className="eyebrow">Отправление</span>
-            <FlapText className="board-station" text={draft.from}/>
-          </div>
-          <span className="board-arrow" aria-hidden="true"><i/></span>
-          <div className="board-route">
-            <span className="eyebrow">Пристигане</span>
-            <FlapText className="board-station" text={draft.to}/>
-          </div>
-          <div className="board-course">
-            {previews.value?.length ? <label><span className="eyebrow">Курс</span>
-              <select aria-label="Покажи курс" value={selected?.id ?? ""} onChange={event => setPicked({ query, id: event.target.value })}>
-                <option value="">Избери час</option>
-                {previews.value.map(trip => <option value={trip.id} key={trip.id}>{trip.leave} · {trip.id}</option>)}
-              </select></label> : <span className="board-empty">{draft.from === draft.to ? "Избери различни гари" : "Няма курсове за деня"}</span>}
-          </div>
-        </div>
-      </section>
-
-      <section className="home-section" aria-labelledby="road-title">
-        <header className="section-head">
-          <span className="eyebrow rail-node">02 · По пътя</span>
-          <h2 id="road-title">Всичко за пътуването</h2>
-        </header>
-        <RoadBento stations={stations.value ?? noStations} lines={lines.value ?? noLines}/>
-      </section>
-
-      <section className="home-section" aria-labelledby="how-title">
-        <header className="section-head">
-          <span className="eyebrow rail-node">03 · Как работи</span>
-          <h2 id="how-title">Три спирки до билета</h2>
-        </header>
-        <ol className="steps">
-          <li><span className="step-number">01</span><Search size={20} aria-hidden="true"/><h3>Намери</h3>
-            <p>Избери гари и дата. Разписанието показва часове, прекачвания и цена.</p></li>
-          <li><span className="step-number">02</span><Ticket size={20} aria-hidden="true"/><h3>Плати тестово</h3>
-            <p>Добави пътниците и място. Плащането е демонстрационно, без реални средства.</p></li>
-          <li><span className="step-number">03</span><QrCode size={20} aria-hidden="true"/><h3>Покажи QR</h3>
-            <p>Билетът е в „Моите билети“. Кондукторът сканира кода и потвърждава пътуването.</p></li>
-        </ol>
-        {stations.value && lines.value && <dl className="facts">
-          <div><dt>гари в разписанието</dt><dd>{stations.value.length}</dd></div>
-          <div><dt>демо линии</dt><dd>{lines.value.length}</dd></div>
-        </dl>}
-      </section>
-    </Flow>
-
-    <aside className="demo-band" aria-labelledby="demo-title">
-      <h2 id="demo-title" className="eyebrow">Честно казано</h2>
-      <p>Nika е демонстрационен проект. Разписанията и плащанията са тестови. За реално пътуване използвайте <a href="https://www.bdz.bg/">сайта на БДЖ</a>.</p>
-    </aside>
   </div>;
-}
-
-function HeroDestination({ stopped, to }: { stopped: boolean; to: string }) {
-  const reduce = useReducedMotion();
-  const [index, setIndex] = useState(0);
-  useEffect(() => {
-    if (stopped || reduce) return;
-    const timer = window.setInterval(() => setIndex(value => (value + 1) % cycle.length), 3200);
-    return () => window.clearInterval(timer);
-  }, [stopped, reduce]);
-  return <FlapText text={stopped ? `до ${to}.` : cycle[index]}/>;
-}
-
-/** „The Line“: one rail that draws itself as the page scrolls, linking every section. */
-function Flow({ children }: { children: ReactNode }) {
-  const target = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target, offset: ["start 85%", "end 60%"] });
-  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: .001 });
-  return <div className="flow" ref={target}>
-    <svg className="the-line" viewBox="0 0 24 1000" preserveAspectRatio="none" aria-hidden="true">
-      <path className="the-line-track" d="M12 0 V1000"/>
-      <motion.path className="the-line-lit" d="M12 0 V1000" style={{ pathLength: progress }}/>
-    </svg>
-    {children}
-  </div>;
-}
-
-function RoadBento({ stations, lines }: { stations: Station[]; lines: Line[] }) {
-  const news = useResource<Article[]>("/news");
-  const latest = news.value?.[0];
-  return <Bento>
-    <BentoCard href="/radar" size="lg" title="Радар" eyebrow={<LiveDot/>}
-      art={<RailCanvas stations={stations} lines={lines} align="center"/>}>
-      Виж влаковете в движение, следващата гара и закъсненията.
-    </BentoCard>
-    <BentoCard href="/tickets" title="Моите билети" eyebrow="QR · e-билет"
-      art={<div className="art-tickets"><i/><i/><i/></div>}>
-      Отвори електронния билет и QR кода за проверка.
-    </BentoCard>
-    <BentoCard href="/assistant" title="Помощник Nika" eyebrow={<><MessageCircle size={13} aria-hidden="true"/> Чат</>}
-      art={<div className="art-chat"><p>Кога има влак до Бургас?</p><p>Следващият е в 08:10 от София.</p></div>}>
-      Попитай за курс, билет или проследяване.
-    </BentoCard>
-    <BentoCard href="/news" size="wide" title="Съобщения" eyebrow={latest ? <time dateTime={latest.published}>{latest.published}</time> : "Новини"}
-      art={<div className="art-board"><i/><i/><i/></div>}>
-      {latest ? latest.title : "Новини и промени в движението."}
-    </BentoCard>
-  </Bento>;
 }
