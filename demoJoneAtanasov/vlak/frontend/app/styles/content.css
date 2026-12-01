@@ -59,6 +59,13 @@
 .schedule-grid, .checkout-layout, .scanner-grid, .radar-layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
 .checkout-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--glass-border-strong); }
 .checkout-total strong { font-size: 1.75rem; }
+.seat-picker, .seat-picker-leg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.seat-picker legend { font-weight: 650; }
+.seat-picker > p { color: var(--text-muted); }
+.seat-picker .sm-coach { padding-inline: clamp(10px, 3vw, 20px); }
+.seat-picker .sm-grid { grid-template-columns: repeat(2, minmax(44px, 48px)) 18px repeat(2, minmax(44px, 48px)); gap: 6px; padding: 4px; }
+.seat-picker .sm-seat { width: 100%; }
+.seat-picker .sm-coach header { flex-wrap: wrap; gap: 4px 12px; }
 .steps { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
 .ticket-qr { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; padding: clamp(12px, 4vw, 24px); background: #fff; border-radius: var(--r-24); color: var(--pass-ink); overflow-wrap: anywhere; }
 .ticket-qr canvas { height: auto !important; image-rendering: pixelated; }

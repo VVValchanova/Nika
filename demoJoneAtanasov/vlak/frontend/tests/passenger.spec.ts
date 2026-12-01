@@ -51,7 +51,9 @@ test("purchase, show QR, scan a synthetic camera feed and confirm use", async ({
     await expect(trip.locator(".station-timeline")).toContainText("Пловдив");
     await trip.getByRole("link", { name: "Избери" }).click();
     await page.getByRole("button", { name: "Към пътници" }).click();
-    await page.getByRole("combobox", { name: "Място за пътник 1" }).selectOption("2-18");
+    const seat = page.getByRole("radio", { name: /^Вагон 2, място 18,/ });
+    await seat.click();
+    await expect(seat).toBeChecked();
     await page.getByRole("button", { name: "Преглед на цената" }).click();
     await page.getByRole("button", { name: "Към плащане" }).click();
     await expect(page.locator(".checkout-total")).toContainText("€");

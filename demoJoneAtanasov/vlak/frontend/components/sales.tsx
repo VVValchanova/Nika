@@ -5,16 +5,15 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { QRCodeCanvas } from "qrcode.react";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { api, ApiError, euros as money, localTime, message } from "../lib/api";
 import type { Ticket, Trip } from "../lib/types";
+import { SeatPicker, useSeatHolds, type Travel } from "./seat-picker";
 import { Heading, Loading, Notice, SignIn, Status, useResource } from "./shared";
 import { useSession } from "./shell";
 import { TripTimes } from "./timetable";
 
-type PurchaseForm = { a: string; b: string; date: string; trip_id: string; klass: number; passengers: string[]; seats?: (string | null)[][] };
-type Seat = { id: string; coach: number; number: number; available: boolean };
-type Travel = Omit<PurchaseForm, "klass" | "passengers" | "seats">;
+type PurchaseForm = Travel & { klass: number; passengers: string[]; checkout_id: string; seats?: (string | null)[][] };
 type Quote = { trip: Trip; unit_price: number; total: number };
 
 export function Purchase() {
@@ -36,11 +35,13 @@ function Checkout({ route, name }: { route: Travel; name: string }) {
   const [count, setCount] = useState(1);
   const [klass, setKlass] = useState(2);
   const [names, setNames] = useState([name]);
-  const [selections, setSelections] = useState<(string | null)[][]>([]);
+  const [checkoutId] = useState(purchaseId);
   const [review, setReview] = useState<{ quote: Quote; form: PurchaseForm; id: string }>();
   const [tickets, setTickets] = useState<Ticket[]>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const holds = useSeatHolds(route, klass, checkoutId, step === 1);
+  const disabled = busy || holds.pending;
   const payment = useResource<{ demo: boolean }>("/payment-mode");
   const availability = useResource<Trip[]>("/trips?" + new URLSearchParams({ a, b, date }));
   const trip = review?.quote.trip ?? availability.value?.find(item => item.id === route.trip_id);
@@ -48,13 +49,15 @@ function Checkout({ route, name }: { route: Travel; name: string }) {
 
   async function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (disabled) return;
     setError("");
     setBusy(true);
     try {
-      const form: PurchaseForm = { ...route, klass, passengers: Array.from({ length: count }, (_, index) => names[index].trim()) };
+      const form: PurchaseForm = { ...route, klass, checkout_id: checkoutId,
+        passengers: Array.from({ length: count }, (_, index) => names[index].trim()) };
       if (form.passengers.some(value => !value)) throw new Error("Въведете име за всеки пътник.");
-      const selectedSeats = form.passengers.map((_, passenger) =>
-        (trip?.legs ?? []).map((_, leg) => selections[passenger]?.[leg] ?? null));
+      const selectedSeats = form.passengers.map((_, passenger) => (trip?.legs ?? []).map((_, leg) =>
+        holds.inventory?.[leg]?.seats.find(seat => seat.passenger === passenger)?.id ?? null));
       if (selectedSeats.some(row => row.some(Boolean))) form.seats = selectedSeats;
       const quote = await api<Quote>("/tickets/quote", "POST", form);
       setReview({ quote, form, id: purchaseId() });
@@ -63,6 +66,14 @@ function Checkout({ route, name }: { route: Travel; name: string }) {
       setError(message(error));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function cancel() {
+    if (await holds.release()) {
+      setReview(undefined);
+      setError("");
+      setStep(0);
     }
   }
 
@@ -93,6 +104,7 @@ function Checkout({ route, name }: { route: Travel; name: string }) {
         </li>)}
     </ol>
     {error && <Notice>{error}</Notice>}
+    {step > 1 && holds.selectionError && <Notice>{holds.selectionError}</Notice>}
     {tickets ? <>
       <motion.div className="success-banner" role="status" initial={{ scale: .98 }} animate={{ scale: 1 }}>
         <CheckCircle2 aria-hidden="true"/><strong>{tickets.length === 1 ? "Билетът е издаден" : "Билетите са издадени"}</strong>
@@ -118,35 +130,36 @@ function Checkout({ route, name }: { route: Travel; name: string }) {
         </div>
       </section> : step === 1 ? <form className="panel form" onSubmit={preview}>
       <h2>Пътници и тарифа</h2>
-      <label>Брой пътници<select value={count} onChange={event => {
+      <label>Брой пътници<select value={count} disabled={disabled} onChange={async event => {
         const value = Number(event.target.value);
+        if (value < count && !await holds.release(value)) return;
         setNames(list => Array.from({length: Math.max(value, list.length)}, (_, index) => list[index] ?? ""));
         setCount(value);
-        setSelections(rows => rows.slice(0, value));
+        if (value < count) void holds.refresh();
       }}>{Array.from({length: 8}, (_, index) => <option key={index}>{index + 1}</option>)}</select></label>
       {Array.from({length: count}, (_, index) => <label key={index}>Име на пътник {index + 1}
         <input maxLength={100} required value={names[index]} onChange={event => setNames(list => list.map(
           (value, position) => position === index ? event.target.value : value
         ))}/></label>)}
-      <label>Тарифа<select value={klass} onChange={event => { setKlass(Number(event.target.value)); setSelections([]); }}>
+      <label>Тарифа<select value={klass} disabled={disabled} onChange={async event => {
+        const value = Number(event.target.value);
+        if (await holds.release()) setKlass(value);
+      }}>
         <option value={2}>2 клас</option><option value={1}>1 клас</option>
       </select></label>
-      {trip && <SeatPicker key={klass} route={route} trip={trip} klass={klass}
-        count={count} selections={selections} choose={(passenger, leg, seat) => {
-          setSelections(previous => Array.from({ length: count }, (_, index) =>
-            trip.legs.map((_, part) => index === passenger && part === leg ? seat : previous[index]?.[part] ?? null)));
-        }}/>}
+      {trip && <SeatPicker trip={trip} count={count} holds={holds} disabled={busy} onSelection={() => setError("")}/>}
       <div className="actions">
-        <button type="button" className="secondary" disabled={busy} onClick={() => setStep(0)}>Назад</button>
-        <button disabled={busy}>{busy ? "Изчисляване…" : "Преглед на цената"}</button>
+        <button type="button" className="secondary" disabled={disabled} onClick={cancel}>Назад</button>
+        <button disabled={disabled}>{busy ? "Изчисляване…" : "Преглед на цената"}</button>
       </div>
       </form> : step === 2 && review ? <section className="panel form">
         <h2>Преглед на поръчката</h2>
         <ul className="checkout-passengers">{review.form.passengers.map((passenger, index) => <li key={index}>{passenger}{review.form.seats?.[index]?.some(Boolean) &&
           <small> · Места: {review.form.seats[index].map(seat => seatLabel(seat)).join(" / ")}</small>}</li>)}</ul>
         <div className="actions">
-          <button className="secondary" type="button" onClick={() => { setReview(undefined); setStep(1); }}>Редактирай</button>
-          <button type="button" onClick={() => setStep(3)}>Към плащане</button>
+          <button className="secondary" disabled={disabled} type="button" onClick={() => { setReview(undefined); setStep(1); }}>Редактирай</button>
+          <button className="secondary" disabled={disabled} type="button" onClick={cancel}>Откажи покупката</button>
+          <button disabled={disabled} type="button" onClick={() => setStep(3)}>Към плащане</button>
         </div>
       </section> : <section className="panel form">
         <h2>Плащане</h2>
@@ -154,8 +167,9 @@ function Checkout({ route, name }: { route: Travel; name: string }) {
           payment.value?.demo ? <Notice>Тестово плащане. Няма да бъдат таксувани реални средства.</Notice> :
             payment.value ? <Notice>Плащането е недостъпно.</Notice> : <Loading/>}
         <div className="actions">
-          <button className="secondary" disabled={busy} onClick={() => { setError(""); setStep(2); }}>Назад</button>
-          <button disabled={busy || !payment.value?.demo} onClick={pay}><CreditCard size={19} aria-hidden="true"/>{busy ? "Издаване…" : "Плати тестово"}</button>
+          <button className="secondary" disabled={disabled} onClick={() => { setError(""); setStep(2); }}>Назад</button>
+          <button className="secondary" disabled={disabled} onClick={cancel}>Откажи покупката</button>
+          <button disabled={disabled || !payment.value?.demo} onClick={pay}><CreditCard size={19} aria-hidden="true"/>{busy ? "Издаване…" : "Плати тестово"}</button>
         </div>
       </section>}
       </motion.div>
@@ -177,58 +191,6 @@ function seatLabel(seat: string | null) {
   if (!seat || seat === "—") return "Без избрано място";
   const [coach, number] = seat.split("-");
   return `Вагон ${coach}, място ${number}`;
-}
-
-function SeatPicker({ route, trip, klass, count, selections, choose }: {
-  route: Travel; trip: Trip; klass: number; count: number; selections: (string | null)[][];
-  choose: (passenger: number, leg: number, seat: string | null) => void;
-}) {
-  const [inventory, setInventory] = useState<{ course: string; seats: Seat[] }[]>();
-  const [error, setError] = useState("");
-  const query = new URLSearchParams({ ...route, klass: String(klass) }).toString();
-
-  useEffect(() => {
-    let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    async function refresh() {
-      try {
-        const result = await api<{ course: string; seats: Seat[] }[]>("/tickets/seats?" + query);
-        if (active) { setInventory(result); setError(""); }
-      } catch (error) {
-        if (active) setError(message(error));
-      } finally {
-        if (active) timer = setTimeout(refresh, 5000);
-      }
-    }
-    void refresh();
-    return () => { active = false; clearTimeout(timer); };
-  }, [query]);
-
-  return <fieldset className="seat-picker">
-    <legend>Избор на място</legend>
-    <p>Можеш да избереш място или да продължиш без резервация на седалка.</p>
-    {error ? <Notice>{error}</Notice> : !inventory && <Loading/>}
-    {inventory && trip.legs.map((leg, part) => {
-      const options = inventory.find(entry => entry.course === leg.course)?.seats ?? [];
-      return <div className="form" key={leg.course}>
-        {trip.legs.length > 1 && <h3>{leg.from} → {leg.to}</h3>}
-        {Array.from({ length: count }, (_, passenger) => <label key={passenger}>
-          Място за пътник {passenger + 1}
-          <select value={selections[passenger]?.[part] ?? ""}
-            onChange={event => choose(passenger, part, event.target.value || null)}>
-            <option value="">Без избрано място</option>
-            {options.map(seat => {
-              const taken = !seat.available || selections.some((row, index) =>
-                index !== passenger && row[part] === seat.id);
-              return <option key={seat.id} value={seat.id} disabled={taken}>
-                {seatLabel(seat.id)}{taken ? " · заето" : ""}
-              </option>;
-            })}
-          </select>
-        </label>)}
-      </div>;
-    })}
-  </fieldset>;
 }
 
 export function TicketCard({ ticket, refresh }: { ticket: Ticket; refresh?: () => void }) {
