@@ -13,7 +13,11 @@
 - Playwright runs against the production Compose build. It registers and signs in a passenger, buys a test ticket, renders its QR, feeds that image through a simulated rear camera, and verifies and consumes the ticket as a conductor.
 - Playwright exercises camera permission failure, manually entered codes, connectivity failure, tablet, mobile and desktop navigation, keyboard focus and the offline service worker.
 
-Local release verification passed five PostgreSQL integration tests and seven Chromium tests. The responsive review covered 390, 768 and 1440 pixels. No physical phone camera was available for the HTTPS acceptance test.
+## Shared seat selection
+
+- The PostgreSQL test sends two simultaneous requests from separate login sessions of the same passenger. It expects one success and one HTTP 409, then checks that the paid seat has a single allocation per section. The tests also cover expiry, release, the same seat on different dates or non-overlapping sections, and first-class seats for multiple passengers on a transfer.
+- The Playwright test signs into one account in two separate Chromium contexts. The laptop uses a keyboard and the mobile context uses touch. The test checks the dark layout at 360 px and light layout at 390 px, automatic refresh, a click against stale availability, connectivity loss and retry, and the seat number on the issued ticket.
+- To exercise the Windows host's LAN binding as well, run Playwright with `NIKA_TEST_BASE_URL=http://localhost:13000` and `NIKA_TEST_LAN_URL` set to the laptop's Wi-Fi IPv4 address with port 13000. This still emulates a phone. To verify a physical phone, follow [the two-device demo](../README.md#демо-на-места-от-лаптоп-и-телефон).
 
 ## Physical camera acceptance
 
