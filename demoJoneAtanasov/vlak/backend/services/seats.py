@@ -65,7 +65,7 @@ def choose(db, trip, form, scope):
     if form.leg >= len(trip["legs"]) or (form.seat and form.seat not in inventory(form.klass)):
         raise HTTPException(422, "Избери валидно място и влак.")
     allocations.lock_checkout(db, scope[0])
-    allocations.lock_courses(db, scope, [trip["legs"][form.leg]["course"]])
+    allocations.lock_courses(db, scope, extra=[trip["legs"][form.leg]["course"]])
     slot = (SeatReservation.passenger == form.passenger, SeatReservation.leg == form.leg)
     if form.seat is None:
         allocations.release(db, scope, *slot)

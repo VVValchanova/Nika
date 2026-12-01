@@ -105,6 +105,7 @@ function Departure({ trip, index, selected, toggle, purchase }: {
       </div>
       <div className="result-action"><strong>{money(trip.price2)}</strong><span>2 клас</span>
         <Link className="button" href={purchase}>Избери</Link>
+        <Link className="button button-secondary" href={purchase + "&round=1"}>Двупосочен билет</Link>
       </div>
     </div>
     <button className="route-toggle secondary" type="button" aria-expanded={selected} aria-controls={id} onClick={toggle}>

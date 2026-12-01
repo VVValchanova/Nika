@@ -56,6 +56,13 @@ class ReleaseSeatHolds(BaseModel):
     keep_passengers: int = Field(default=0, ge=0, le=8)
 
 
+class ReturnJourney(BaseModel):
+    date: date
+    trip_id: str = Field(min_length=1, max_length=160)
+    checkout_id: UUID | None = None
+    seats: list[SeatSelection] | None = Field(default=None, min_length=1, max_length=8)
+
+
 class Buy(JourneyChoice):
     owner: str | None = Field(default=None, max_length=36)
     name: Name | None = None
@@ -63,6 +70,7 @@ class Buy(JourneyChoice):
     request_id: UUID | None = None
     checkout_id: UUID | None = None
     seats: list[SeatSelection] | None = Field(default=None, min_length=1, max_length=8)
+    return_journey: ReturnJourney | None = None
 
 
 class Scan(BaseModel):

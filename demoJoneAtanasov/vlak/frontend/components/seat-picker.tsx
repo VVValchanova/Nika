@@ -108,13 +108,13 @@ export function useSeatHolds(route: Travel, klass: number, checkoutId: string, a
     pending, connectionError, selectionError, refresh, choose, release };
 }
 
-export function SeatPicker({ trip, count, holds, disabled, onSelection }: {
-  trip: Trip; count: number; holds: ReturnType<typeof useSeatHolds>; disabled: boolean; onSelection: () => void;
+export function SeatPicker({ trip, count, holds, disabled, onSelection, title = "Избор на място" }: {
+  trip: Trip; count: number; holds: ReturnType<typeof useSeatHolds>; disabled: boolean; onSelection: () => void; title?: string;
 }) {
   const [activePassenger, setActivePassenger] = useState(0);
   const passenger = Math.min(activePassenger, count - 1);
   return <fieldset className="seat-picker" aria-busy={holds.pending}>
-    <legend>Избор на място</legend>
+    <legend>{title}</legend>
     <p>Избраното място се задържа за 5 минути. Можеш да продължиш и без избрано място.</p>
     {holds.selectionError && <Notice>{holds.selectionError}</Notice>}
     {holds.connectionError && <div>

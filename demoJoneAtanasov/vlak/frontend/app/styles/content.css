@@ -59,6 +59,7 @@
 .schedule-grid, .checkout-layout, .scanner-grid, .radar-layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
 .checkout-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--glass-border-strong); }
 .checkout-total strong { font-size: 1.75rem; }
+.checkout-return-summary { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--glass-border); }
 .seat-picker, .seat-picker-leg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .seat-picker legend { font-weight: 650; }
 .seat-picker > p { color: var(--text-muted); }

@@ -8,13 +8,15 @@ import { QRCodeCanvas } from "qrcode.react";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { api, ApiError, euros as money, localTime, message } from "../lib/api";
 import type { Ticket, Trip } from "../lib/types";
+import { ReturnJourneyPicker, useReturnTrips } from "./return-journey";
 import { SeatPicker, useSeatHolds, type Travel } from "./seat-picker";
 import { Heading, Loading, Notice, SignIn, Status, useResource } from "./shared";
 import { useSession } from "./shell";
 import { TripTimes } from "./timetable";
 
-type PurchaseForm = Travel & { klass: number; passengers: string[]; checkout_id: string; seats?: (string | null)[][] };
-type Quote = { trip: Trip; unit_price: number; total: number };
+type SeatChoice = { checkout_id: string; seats?: (string | null)[][] };
+type PurchaseForm = Travel & SeatChoice & { klass: number; passengers: string[]; return_journey?: Pick<Travel, "date" | "trip_id"> & SeatChoice };
+type Quote = { trip: Trip; return_trip?: Trip; unit_price: number; total: number };
 
 export function Purchase() {
   const { user, pending } = useSession();
@@ -26,39 +28,62 @@ export function Purchase() {
   if (pending) return <Loading/>;
   if (!tripId || !a || !b || !date) return <><Heading title="Покупка на билет"/><Link href="/timetable">Изберете пътуване</Link></>;
   if (!user) return <><Heading title="Покупка на билет"/><SignIn next={"/purchase?" + query.toString()}/></>;
-  return <Checkout key={query.toString()} route={{ a, b, date, trip_id: tripId }} name={user.name}/>;
+  return <Checkout key={query.toString()} route={{ a, b, date, trip_id: tripId }} name={user.name}
+    initialRoundTrip={query.get("round") === "1"}/>;
 }
 
-function Checkout({ route, name }: { route: Travel; name: string }) {
+function Checkout({ route, name, initialRoundTrip }: { route: Travel; name: string; initialRoundTrip: boolean }) {
   const { a, b, date } = route;
   const [step, setStep] = useState(0);
   const [count, setCount] = useState(1);
   const [klass, setKlass] = useState(2);
   const [names, setNames] = useState([name]);
   const [checkoutId] = useState(purchaseId);
+  const [returnId] = useState(purchaseId);
+  const [roundTrip, setRoundTrip] = useState(initialRoundTrip);
+  const [returnDay, setReturnDay] = useState<string>();
+  const [returnTrain, setReturnTrain] = useState("");
   const [review, setReview] = useState<{ quote: Quote; form: PurchaseForm; id: string }>();
   const [tickets, setTickets] = useState<Ticket[]>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const holds = useSeatHolds(route, klass, checkoutId, step === 1);
-  const disabled = busy || holds.pending;
   const payment = useResource<{ demo: boolean }>("/payment-mode");
   const availability = useResource<Trip[]>("/trips?" + new URLSearchParams({ a, b, date }));
   const trip = review?.quote.trip ?? availability.value?.find(item => item.id === route.trip_id);
-  const total = review?.quote.total ?? (trip && (klass === 1 ? trip.price1 : trip.price2) * count);
+  const returnDate = returnDay ?? trip?.arrival_at.slice(0, 10) ?? "";
+  const returnOptions = useReturnTrips(roundTrip ? trip : undefined, returnDate);
+  const returning = review?.quote.return_trip ?? returnOptions.trips?.find(item => item.id === returnTrain);
+  const returnRoute = { a: b, b: a, date: returnDate, trip_id: returnTrain };
+  const returnHolds = useSeatHolds(returnRoute, klass, returnId, step === 1 && roundTrip && !!returning);
+  const disabled = busy || holds.pending || returnHolds.pending;
+  const fare = (journey: Trip) => klass === 1 ? journey.price1 : journey.price2;
+  const total = review?.quote.total ?? (trip && (!roundTrip || returning)
+    ? (fare(trip) + (returning ? fare(returning) : 0)) * count : undefined);
+
+  function seatChoice(journey: Trip, picker: typeof holds, id: string): SeatChoice {
+    const seats = Array.from({ length: count }, (_, passenger) => journey.legs.map((_, leg) =>
+      picker.inventory?.[leg]?.seats.find(seat => seat.passenger === passenger)?.id ?? null));
+    return { checkout_id: id, seats: seats.some(row => row.some(Boolean)) ? seats : undefined };
+  }
+
+  async function releaseSeats(keep = 0) {
+    const releases = await Promise.all([holds.release(keep), ...(roundTrip ? [returnHolds.release(keep)] : [])]);
+    return releases.every(Boolean);
+  }
 
   async function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (disabled) return;
+    if (disabled || !trip || (roundTrip && !returning)) return;
     setError("");
     setBusy(true);
     try {
-      const form: PurchaseForm = { ...route, klass, checkout_id: checkoutId,
+      const form: PurchaseForm = { ...route, klass, ...seatChoice(trip, holds, checkoutId),
         passengers: Array.from({ length: count }, (_, index) => names[index].trim()) };
       if (form.passengers.some(value => !value)) throw new Error("Въведете име за всеки пътник.");
-      const selectedSeats = form.passengers.map((_, passenger) => (trip?.legs ?? []).map((_, leg) =>
-        holds.inventory?.[leg]?.seats.find(seat => seat.passenger === passenger)?.id ?? null));
-      if (selectedSeats.some(row => row.some(Boolean))) form.seats = selectedSeats;
+      if (roundTrip && returning) form.return_journey = {
+        date: returnDate, trip_id: returnTrain, ...seatChoice(returning, returnHolds, returnId),
+      };
       const quote = await api<Quote>("/tickets/quote", "POST", form);
       setReview({ quote, form, id: purchaseId() });
       setStep(2);
@@ -70,7 +95,7 @@ function Checkout({ route, name }: { route: Travel; name: string }) {
   }
 
   async function cancel() {
-    if (await holds.release()) {
+    if (await releaseSeats()) {
       setReview(undefined);
       setError("");
       setStep(0);
@@ -105,6 +130,7 @@ function Checkout({ route, name }: { route: Travel; name: string }) {
     </ol>
     {error && <Notice>{error}</Notice>}
     {step > 1 && holds.selectionError && <Notice>{holds.selectionError}</Notice>}
+    {step > 1 && returnHolds.selectionError && <Notice>{returnHolds.selectionError}</Notice>}
     {tickets ? <>
       <motion.div className="success-banner" role="status" initial={{ scale: .98 }} animate={{ scale: 1 }}>
         <CheckCircle2 aria-hidden="true"/><strong>{tickets.length === 1 ? "Билетът е издаден" : "Билетите са издадени"}</strong>
@@ -114,8 +140,12 @@ function Checkout({ route, name }: { route: Travel; name: string }) {
     </> : <div className="checkout-layout">
       <aside className="panel checkout-summary" aria-label="Обобщение на пътуването">
         <div className="planner-heading"><TrainFront size={21} aria-hidden="true"/><h2>Твоето пътуване</h2></div>
+        {roundTrip && <strong>Отиване</strong>}
         {trip ? <TripTimes trip={trip}/> : <strong>{a} → {b}</strong>}
         <p>{date} · {count === 1 ? "1 пътник" : count + " пътници"} · {klass} клас</p>
+        {returning && <div className="checkout-return-summary">
+          <strong>Връщане</strong><TripTimes trip={returning}/><p>{returnDate}</p>
+        </div>}
         {typeof total === "number" && <div className="checkout-total"><span>{review ? "Общо" : "Ориентировъчно"}</span><strong>{money(total)}</strong></div>}
       </aside>
       <motion.div className="checkout-content" key={step} initial={{ opacity: .75 }} animate={{ opacity: 1 }} transition={{ duration: .16 }}>
@@ -124,18 +154,25 @@ function Checkout({ route, name }: { route: Travel; name: string }) {
         {availability.error ? <Notice>{availability.error}</Notice> : !availability.value ? <Loading/> :
           trip ? <p>Влак {trip.legs.map(leg => leg.id).join(" / ")} · {trip.minutes} мин</p> :
             <Notice>Курсът вече не е наличен. Избери друго пътуване.</Notice>}
+        <label className="checkbox"><input type="checkbox" checked={roundTrip}
+          onChange={event => setRoundTrip(event.target.checked)}/>Двупосочен билет</label>
+        {roundTrip && trip && <ReturnJourneyPicker outbound={trip} date={returnDate} tripId={returnTrain}
+          options={returnOptions} onDate={value => { setReturnDay(value); setReturnTrain(""); }} onTrip={setReturnTrain}/>}
         <div className="actions">
           <Link href={"/timetable?" + new URLSearchParams({ a, b, date })} className="button checkout-back">Към разписанието</Link>
-          <button type="button" disabled={!trip} onClick={() => setStep(1)}>Към пътници</button>
+          <button type="button" disabled={!trip || (roundTrip && !returning)} onClick={() => setStep(1)}>Към пътници</button>
         </div>
       </section> : step === 1 ? <form className="panel form" onSubmit={preview}>
       <h2>Пътници и тарифа</h2>
       <label>Брой пътници<select value={count} disabled={disabled} onChange={async event => {
         const value = Number(event.target.value);
-        if (value < count && !await holds.release(value)) return;
+        if (value < count && !await releaseSeats(value)) return;
         setNames(list => Array.from({length: Math.max(value, list.length)}, (_, index) => list[index] ?? ""));
         setCount(value);
-        if (value < count) void holds.refresh();
+        if (value < count) {
+          void holds.refresh();
+          if (roundTrip) void returnHolds.refresh();
+        }
       }}>{Array.from({length: 8}, (_, index) => <option key={index}>{index + 1}</option>)}</select></label>
       {Array.from({length: count}, (_, index) => <label key={index}>Име на пътник {index + 1}
         <input maxLength={100} required value={names[index]} onChange={event => setNames(list => list.map(
@@ -143,19 +180,24 @@ function Checkout({ route, name }: { route: Travel; name: string }) {
         ))}/></label>)}
       <label>Тарифа<select value={klass} disabled={disabled} onChange={async event => {
         const value = Number(event.target.value);
-        if (await holds.release()) setKlass(value);
+        if (await releaseSeats()) setKlass(value);
       }}>
         <option value={2}>2 клас</option><option value={1}>1 клас</option>
       </select></label>
-      {trip && <SeatPicker trip={trip} count={count} holds={holds} disabled={busy} onSelection={() => setError("")}/>}
+      {trip && <SeatPicker trip={trip} count={count} holds={holds} disabled={busy || returnHolds.pending}
+        title={roundTrip ? "Места на отиване" : undefined} onSelection={() => setError("")}/>}
+      {returning && <SeatPicker trip={returning} count={count} holds={returnHolds} disabled={busy || holds.pending}
+        title="Места на връщане" onSelection={() => setError("")}/>}
       <div className="actions">
         <button type="button" className="secondary" disabled={disabled} onClick={cancel}>Назад</button>
         <button disabled={disabled}>{busy ? "Изчисляване…" : "Преглед на цената"}</button>
       </div>
       </form> : step === 2 && review ? <section className="panel form">
         <h2>Преглед на поръчката</h2>
-        <ul className="checkout-passengers">{review.form.passengers.map((passenger, index) => <li key={index}>{passenger}{review.form.seats?.[index]?.some(Boolean) &&
-          <small> · Места: {review.form.seats[index].map(seat => seatLabel(seat)).join(" / ")}</small>}</li>)}</ul>
+        <ul className="checkout-passengers">{review.form.passengers.map((passenger, index) => <li key={index}>{passenger}
+          {review.form.seats?.[index]?.some(Boolean) && <div><small>{roundTrip ? "Отиване" : "Места"} · {review.form.seats[index].map(seatLabel).join(" / ")}</small></div>}
+          {review.form.return_journey?.seats?.[index]?.some(Boolean) && <div><small>Връщане · {review.form.return_journey.seats[index].map(seatLabel).join(" / ")}</small></div>}
+        </li>)}</ul>
         <div className="actions">
           <button className="secondary" disabled={disabled} type="button" onClick={() => { setReview(undefined); setStep(1); }}>Редактирай</button>
           <button className="secondary" disabled={disabled} type="button" onClick={cancel}>Откажи покупката</button>

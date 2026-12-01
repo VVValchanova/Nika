@@ -9,10 +9,12 @@ def lock_checkout(db, key):
         db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended("checkout:" + key, 0))))
 
 
-def lock_courses(db, scope=None, extra=()):
+def lock_courses(db, *scopes, extra=()):
     # Checkout lock precedes course locks. Sorting also orders concurrent changed routes.
-    courses = set(db.scalars(owned(db, scope).with_only_columns(Allocation.course).distinct())) if scope else set()
-    for course in sorted(courses.union(extra)):
+    courses = set(extra)
+    for scope in scopes:
+        courses.update(db.scalars(owned(db, scope).with_only_columns(Allocation.course).distinct()))
+    for course in sorted(courses):
         db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended("course:" + course, 0))))
 
 

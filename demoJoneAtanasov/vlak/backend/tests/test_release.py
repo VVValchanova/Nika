@@ -306,3 +306,44 @@ def test_first_class_seats_for_two_passengers_on_a_transfer(clients):
     assert {item["name"]: item["seat"] for item in purchased} == {"A": "1:1 / 1:2", "B": "1:2 / 1:1"}
     for item in purchased:
         assert passenger.delete(f'/api/tickets/{item["code"]}').status_code == 200
+
+
+def test_round_trip_validates_both_holds_before_issuing_either_ticket(clients):
+    passenger, conductor, _, _ = clients
+    reverse = {"a": "Пловдив", "b": "София", "klass": 2, "trip_id": "L1r-08:10"}
+    outbound = {**SEAT_ROUTE, "checkout_id": str(uuid4())}
+    returning = {**reverse, "date": "2031-01-06", "checkout_id": str(uuid4())}
+    form = {**outbound, "passengers": ["Пътник"], "seats": [["2-38"]], "request_id": str(uuid4()),
+            "return_journey": {**returning, "seats": [["2-39"]]}}
+    assert change_seat(passenger, outbound, "2-38").status_code == 200
+    assert passenger.post("/api/tickets", json=form).status_code == 409
+    assert passenger.get("/api/tickets").json() == []
+    assert seat_view(passenger, outbound, "2-38")["passenger"] == 0
+
+    assert change_seat(passenger, returning, "2-39").status_code == 200
+    quoted = passenger.post("/api/tickets/quote", json=form)
+    assert quoted.status_code == 200
+    assert quoted.json()["total"] == 8.58
+    assert quoted.json()["return_trip"]["from"] == "Пловдив"
+    response = passenger.post("/api/tickets", json=form)
+    assert response.status_code == 200
+    there, back = sorted(response.json()["tickets"], key=lambda item: item["date"])
+    assert there["order_id"] == back["order_id"]
+    assert (there["from"], there["to"], there["seat"]) == ("София", "Пловдив", "2:38")
+    assert (back["from"], back["to"], back["seat"]) == ("Пловдив", "София", "2:39")
+    assert back["code"] != there["code"]
+    assert passenger.post("/api/tickets", json=form).json() == response.json()
+    inspection = conductor.post("/api/inspection/check", json={"code": there["code"], "course": back["course"]})
+    assert inspection.json()["reason"] == "За друг влак."
+    assert passenger.delete(f'/api/tickets/{there["code"]}').status_code == 200
+    assert seat_view(passenger, returning, "2-39")["state"] == "taken"
+    assert passenger.delete(f'/api/tickets/{back["code"]}').status_code == 200
+
+
+def test_round_trip_rejects_return_before_arrival(clients):
+    passenger, _, _, _ = clients
+    form = {**SEAT_ROUTE, "date": "2031-01-06", "passengers": ["Пътник"],
+            "return_journey": {"date": "2031-01-05", "trip_id": "L1r-08:10"}}
+    assert passenger.post("/api/tickets/quote", json=form).status_code == 422
+    assert passenger.post("/api/tickets", json=form).status_code == 422
+    assert passenger.get("/api/tickets").json() == []

@@ -2,6 +2,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from secrets import token_urlsafe
+from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
@@ -40,11 +41,39 @@ def resolve_trip(db, request):
     return trip
 
 
-def quote(db, request, scope=None):
+def directions(db, request, scope, return_scope):
+    returning = request.return_journey
+    if returning and (request.passengers is None or (scope and scope == return_scope)):
+        raise HTTPException(422, "Избери пътници и отделни места за всяка посока.")
     trip = resolve_trip(db, request)
-    seats.validate(db, trip, request, len(request.passengers or [request.name]), scope)
-    price = fare_for_journey(trip["legs"], request.klass)
-    return trip, price
+    result = [(trip, request, scope)]
+    if returning:
+        choice = SimpleNamespace(
+            a=request.b, b=request.a, date=returning.date, trip_id=returning.trip_id,
+            klass=request.klass, seats=returning.seats,
+        )
+        back = resolve_trip(db, choice)
+        last, first = trip["legs"][-1], back["legs"][0]
+        arrival = datetime.fromisoformat(last["arrival_at"]) + timedelta(minutes=last["delay"])
+        departure = datetime.fromisoformat(first["departure_at"]) + timedelta(minutes=first["delay"])
+        if departure < arrival:
+            raise HTTPException(422, "Влакът за връщане трябва да тръгва след пристигането на отиване.")
+        result.append((back, choice, return_scope))
+    return result
+
+
+def quote(db, request, scope=None, return_scope=None):
+    count = len(request.passengers or [request.name])
+    result = []
+    for trip, choice, owner in directions(db, request, scope, return_scope):
+        seats.validate(db, trip, choice, count, owner)
+        result.append((trip, fare_for_journey(trip["legs"], choice.klass)))
+    trip, _ = result[0]
+    price = sum(fare for _, fare in result)
+    payload = {"trip": trip, "currency": trip["currency"], "unit_price": price / 100, "total": price * count / 100}
+    if len(result) == 2:
+        payload["return_trip"] = result[1][0]
+    return payload
 
 
 def present(ticket, order):
@@ -73,7 +102,7 @@ def window(item):
     )
 
 
-def buy(db, request, owner_id, demo_enabled, scope=None):
+def buy(db, request, owner_id, demo_enabled, scope=None, return_scope=None):
     if not demo_enabled:
         raise HTTPException(503, "Няма конфигуриран доставчик на плащания.")
     claim = guest_claim(request.owner) if owner_id is None else None
@@ -89,7 +118,8 @@ def buy(db, request, owner_id, demo_enabled, scope=None):
     request_hash = digest(json.dumps(
         [request.trip_id, request.a, request.b, str(request.date), request.klass, names,
          *([request.seats] if request.seats is not None else []),
-         *([str(request.checkout_id)] if request.checkout_id else [])],
+         *([str(request.checkout_id)] if request.checkout_id else []),
+         *([request.return_journey.model_dump(mode="json")] if request.return_journey else [])],
         ensure_ascii=False,
     ))
 
@@ -99,33 +129,41 @@ def buy(db, request, owner_id, demo_enabled, scope=None):
             raise HTTPException(409, "Тази заявка вече е използвана за друга покупка.")
         return [present(ticket, order) for ticket in sales.order_tickets(order.id)] if order else None
 
-    seat_allocations.lock_checkout(db, scope[0] if scope else None)
+    scopes = sorted({item for item in (scope, return_scope) if item})
+    for key, _ in scopes:
+        seat_allocations.lock_checkout(db, key)
     if previous := existing():
         return previous
-    trip = resolve_trip(db, request)
-    price = fare_for_journey(trip["legs"], request.klass)
-    if scope:
-        seat_allocations.lock_courses(db, scope)
-    holds = seats.validate(db, trip, request, len(names), scope, lock=True)
+    journeys = directions(db, request, scope, return_scope)
+    seat_allocations.lock_courses(db, *scopes)
+    priced = [
+        (trip, choice, fare_for_journey(trip["legs"], choice.klass),
+         seats.validate(db, trip, choice, len(names), owner, lock=True))
+        for trip, choice, owner in journeys
+    ]
     order = Order(
         id=str(uuid4()), owner_id=owner_id, guest_digest=claim, request_id=request_id,
-        request_hash=request_hash, amount=price * len(names), currency=EUR, status="paid", paid_at=now(),
+        request_hash=request_hash, amount=sum(price for _, _, price, _ in priced) * len(names),
+        currency=EUR, status="paid", paid_at=now(),
     )
-    first, last = trip["legs"][0], trip["legs"][-1]
     try:
         db.add(order)
         db.flush()
-        tickets = [Ticket(
-            code=token_urlsafe(24), order_id=order.id, name=name, journey=trip,
-            travel_date=request.date, klass=request.klass, seat=seats.label(selection), price=price,
-            status="valid", valid_from=window(first)[0], valid_until=window(last)[1],
-        ) for name, selection in zip(names, request.seats or [None] * len(names))]
-        db.add_all(tickets)
+        tickets = []
+        for trip, choice, price, holds in priced:
+            first, last = trip["legs"][0], trip["legs"][-1]
+            issued = [Ticket(
+                code=token_urlsafe(24), order_id=order.id, name=name, journey=trip,
+                travel_date=choice.date, klass=choice.klass, seat=seats.label(selection), price=price,
+                status="valid", valid_from=window(first)[0], valid_until=window(last)[1],
+            ) for name, selection in zip(names, choice.seats or [None] * len(names))]
+            db.add_all(issued)
+            db.flush()
+            seats.convert(holds, issued)
+            tickets.extend(issued)
         db.flush()
-        seats.convert(holds, tickets)
-        db.flush()
-        if scope:
-            seat_allocations.release(db, scope)
+        for owner in scopes:
+            seat_allocations.release(db, owner)
         db.commit()
     except IntegrityError:
         db.rollback()

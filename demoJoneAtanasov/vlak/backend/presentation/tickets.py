@@ -37,17 +37,17 @@ def release(form: ReleaseSeatHolds, db: DB, user: Current, token: Token = None):
 @router.post("/tickets/quote")
 def quote(form: Buy, db: DB, user: Current, token: Token = None):
     owner = accounts.require(user)
-    trip, price = tickets.quote(db, form, seats.scope_for(owner.id, token, form.checkout_id))
-    return {
-        "trip": trip, "currency": trip["currency"], "unit_price": price / 100,
-        "total": price * len(form.passengers or [""]) / 100,
-    }
+    return tickets.quote(db, form, seats.scope_for(owner.id, token, form.checkout_id),
+                         seats.scope_for(owner.id, token, form.return_journey.checkout_id) if form.return_journey else None)
 
 
 @router.post("/tickets")
 def buy(form: Buy, db: DB, user: Current, token: Token = None):
     owner_id = user.id if user else None
-    result = tickets.buy(db, form, owner_id, flag("DEMO_PAYMENTS"), seats.scope_for(owner_id, token, form.checkout_id))
+    returning = form.return_journey
+    result = tickets.buy(db, form, owner_id, flag("DEMO_PAYMENTS"),
+                         seats.scope_for(owner_id, token, form.checkout_id),
+                         seats.scope_for(owner_id, token, returning.checkout_id) if returning else None)
     return {"tickets": result, "demo": True} if form.passengers is not None else result[0]
 
 
