@@ -78,6 +78,8 @@ test("laptop and phone share seat holds while separate checkouts stay isolated",
     if (await retry.isVisible()) await retry.click();
     await expect(seat(mobile, 18)).toBeChecked();
     await expect(seat(mobile, 19)).toBeEnabled();
+    await seat(mobile, 42).scrollIntoViewIfNeeded();
+    await expect(picker.getByRole("list", { name: "Легенда" })).toBeInViewport({ ratio: 1 });
     await mobile.locator(".seat-picker .sm-coach").scrollIntoViewIfNeeded();
     await mobile.screenshot({ path: info.outputPath("phone-dark-seat-map.png") });
     await desktop.locator(".seat-picker .sm-coach").scrollIntoViewIfNeeded();
