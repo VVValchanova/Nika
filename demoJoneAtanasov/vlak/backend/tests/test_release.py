@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from data.database import SessionLocal
-from data.models import Order, Ticket, TicketUse
+from data.models import Order, SeatReservation, Ticket, TicketUse
 from main import app
 from services import seats, tickets, timetable
 from services.accounts import create_user
@@ -182,40 +182,127 @@ def test_payment_must_be_enabled(clients, monkeypatch):
     assert response.status_code == 503
 
 
-def test_seat_purchase_conflicts_only_on_shared_sections_and_refund_releases(clients, monkeypatch):
-    passenger, _, other_device, _ = clients
+SEAT_ROUTE = {"a": "София", "b": "Пловдив", "date": CLOCK.date().isoformat(), "trip_id": "L1f-08:10", "klass": 2}
 
-    route = {"a": "София", "b": "Пловдив", "date": CLOCK.date().isoformat(), "trip_id": "L1f-08:10"}
-    form = {**route, "passengers": ["Пътник"], "seats": [["2-18"]]}
-    ready = Barrier(2)
-    validate = seats.validate
 
-    def validate_then_wait(*args):
-        validate(*args)
-        ready.wait(timeout=10)
+def seat_view(client, route, seat_id="2-18"):
+    response = client.get("/api/tickets/seats", params=route)
+    assert response.status_code == 200
+    return next(seat for seat in response.json()[0]["seats"] if seat["id"] == seat_id)
 
-    def book(client):
-        return client.post("/api/tickets", json={**form, "request_id": str(uuid4())})
 
-    with monkeypatch.context() as patch:
-        patch.setattr(seats, "validate", validate_then_wait)
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            results = list(executor.map(book, (passenger, other_device)))
+def change_seat(client, checkout, seat="2-18", passenger=0):
+    return client.put("/api/tickets/seats/hold", json={**checkout, "passenger": passenger, "leg": 0, "seat": seat})
 
-    assert sorted(response.status_code for response in results) == [200, 409]
-    winner_index = next(index for index, result in enumerate(results) if result.status_code == 200)
-    winner = (passenger, other_device)[winner_index]
-    ticket = results[winner_index].json()["tickets"][0]
-    assert ticket["seat"] == "2:18"
 
-    def is_free():
-        response = other_device.get("/api/tickets/seats", params=route)
+def test_concurrent_holds_same_account_are_isolated_and_purchase_is_atomic(clients):
+    _, _, _, laptop = clients
+    phone = TestClient(app)
+    credentials = {"email": f"{uuid4()}@example.com", "password": str(uuid4()), "name": "Пътник"}
+    assert laptop.post("/api/auth/register", json=credentials).status_code == 201
+    for device in (laptop, phone):
+        assert device.post("/api/auth/login", json=credentials).status_code == 200
+    devices = [laptop, phone]
+    checkouts = [{**SEAT_ROUTE, "checkout_id": str(uuid4())} for _ in devices]
+    concurrent = Barrier(2)
+
+    def try_hold(index):
+        concurrent.wait(timeout=10)
+        return change_seat(devices[index], checkouts[index])
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(executor.map(try_hold, range(2)))
+    assert sorted(result.status_code for result in results) == [200, 409]
+    winner = next(index for index, result in enumerate(results) if result.status_code == 200)
+    owner, other = devices[winner], devices[1 - winner]
+    checkout, stranger_checkout = checkouts[winner], checkouts[1 - winner]
+    assert results[1 - winner].json()["detail"] == seats.SEAT_TAKEN
+    owned = seat_view(owner, checkout)
+    assert owned["passenger"] == 0
+    assert change_seat(owner, checkout).status_code == 200
+    assert seat_view(owner, checkout)["expires_at"] == owned["expires_at"]
+
+    for device, foreign in ((other, checkout), (owner, stranger_checkout)):
+        held = seat_view(device, foreign)
+        assert not held["available"] and held["state"] == "held" and "passenger" not in held
+        assert device.post("/api/tickets", json={**foreign, "passengers": ["Пътник"], "seats": [["2-18"]]}).status_code == 409
+    assert other.post("/api/tickets/seats/release", json={"checkout_id": checkout["checkout_id"]}).status_code == 204
+    assert seat_view(owner, checkout)["passenger"] == 0
+
+    onward = {**stranger_checkout, "a": "Пловдив", "b": "Стара Загора"}
+    assert change_seat(other, onward).status_code == 200
+    future = {**stranger_checkout, "date": "2031-01-06", "checkout_id": str(uuid4())}
+    assert change_seat(other, future).status_code == 200
+    assert seat_view(other, future)["passenger"] == 0
+
+    def buy(device, route):
+        form = {**route, "passengers": ["Пътник"], "seats": [["2-18"]], "request_id": str(uuid4())}
+        assert device.post("/api/tickets/quote", json=form).status_code == 200
+        response = device.post("/api/tickets", json=form)
         assert response.status_code == 200
-        return next(seat["available"] for seat in response.json()[0]["seats"] if seat["id"] == "2-18")
+        ticket = response.json()["tickets"][0]
+        assert device.post("/api/tickets", json=form).json()["tickets"][0]["code"] == ticket["code"]
+        assert ticket["seat"] == "2:18"
+        return ticket
 
-    assert not is_free()
-    onward = other_device.post("/api/tickets", json={**form, "a": "Пловдив", "b": "Стара Загора"})
-    assert onward.status_code == 200
-    assert winner.delete(f'/api/tickets/{ticket["code"]}').status_code == 200
-    assert is_free()
-    assert other_device.delete(f'/api/tickets/{onward.json()["tickets"][0]["code"]}').status_code == 200
+    ticket, onward_ticket = buy(owner, checkout), buy(other, onward)
+    with SessionLocal() as db:
+        records = db.scalars(select(SeatReservation).where(
+            SeatReservation.course == "2031-01-05/L1f-08:10",
+            SeatReservation.origin == "София", SeatReservation.destination == "Пловдив",
+            SeatReservation.seat == "2-18",
+        )).all()
+        assert len(records) == 1 and records[0].ticket_code == ticket["code"] and records[0].checkout_key is None
+    assert seat_view(other, stranger_checkout)["state"] == "taken"
+    for device, purchased in ((owner, ticket), (other, onward_ticket)):
+        assert device.delete(f'/api/tickets/{purchased["code"]}').status_code == 200
+    assert seat_view(other, stranger_checkout)["available"]
+    assert other.post("/api/tickets/seats/release", json={"checkout_id": future["checkout_id"]}).status_code == 204
+
+
+def test_hold_replacement_cancellation_and_expiry(clients, monkeypatch):
+    passenger, _, other, _ = clients
+    timestamp = CLOCK
+    monkeypatch.setattr(seats, "now", lambda: timestamp)
+    checkout, other_checkout = ({**SEAT_ROUTE, "checkout_id": str(uuid4())} for _ in range(2))
+    assert change_seat(passenger, checkout, "2-20").status_code == 200
+    assert change_seat(passenger, checkout, "2-21", passenger=1).status_code == 200
+    assert change_seat(other, other_checkout, "2-22").status_code == 200
+    assert change_seat(passenger, checkout, "2-22").status_code == 409
+    assert seat_view(passenger, checkout, "2-20")["passenger"] == 0
+    assert change_seat(passenger, checkout, "2-23").status_code == 200
+    assert seat_view(other, other_checkout, "2-20")["available"]
+    assert passenger.post("/api/tickets/seats/release", json={
+        "checkout_id": checkout["checkout_id"], "keep_passengers": 1,
+    }).status_code == 204
+    assert seat_view(other, other_checkout, "2-21")["available"]
+    assert change_seat(other, other_checkout, None).status_code == 200
+    assert seat_view(passenger, checkout, "2-22")["available"]
+
+    form = {**checkout, "passengers": ["Пътник"], "seats": [["2-23"]]}
+    assert passenger.post("/api/tickets/quote", json=form).status_code == 200
+    timestamp += timedelta(minutes=5)
+    assert seat_view(other, other_checkout, "2-23")["available"]
+    response = passenger.post("/api/tickets", json=form)
+    assert response.status_code == 409 and response.json()["detail"] == seats.HOLD_EXPIRED
+    assert change_seat(other, other_checkout, "2-23").status_code == 200
+    assert change_seat(other, other_checkout, None).status_code == 200
+
+
+def test_first_class_seats_for_two_passengers_on_a_transfer(clients):
+    passenger, _, other, _ = clients
+    route = {"a": "Пловдив", "b": "Варна", "date": "2031-01-06"}
+    trip = passenger.get("/api/trips", params=route).json()[0]
+    checkout = {**route, "trip_id": trip["id"], "klass": 1, "checkout_id": str(uuid4())}
+    selections = [["1-1", "1-2"], ["1-2", "1-1"]]
+    for index, row in enumerate(selections):
+        for leg, seat in enumerate(row):
+            hold = {**checkout, "passenger": index, "leg": leg, "seat": seat}
+            assert passenger.put("/api/tickets/seats/hold", json=hold).status_code == 200
+    assert seat_view(other, checkout, "1-1")["state"] == "held"
+    response = passenger.post("/api/tickets", json={**checkout, "passengers": ["A", "B"], "seats": selections})
+    assert response.status_code == 200
+    purchased = response.json()["tickets"]
+    assert {item["name"]: item["seat"] for item in purchased} == {"A": "1:1 / 1:2", "B": "1:2 / 1:1"}
+    for item in purchased:
+        assert passenger.delete(f'/api/tickets/{item["code"]}').status_code == 200

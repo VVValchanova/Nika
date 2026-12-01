@@ -1,6 +1,7 @@
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
@@ -70,11 +71,23 @@ class Ticket(Base):
 
 class SeatReservation(Base):
     __tablename__ = "seat_reservations"
+    __table_args__ = (CheckConstraint(
+        "(ticket_code IS NOT NULL AND checkout_key IS NULL AND holder_id IS NULL "
+        "AND passenger IS NULL AND leg IS NULL AND expires_at IS NULL) OR "
+        "(ticket_code IS NULL AND checkout_key IS NOT NULL AND holder_id IS NOT NULL "
+        "AND passenger IS NOT NULL AND leg IS NOT NULL AND expires_at IS NOT NULL)",
+        name="ck_seat_reservations_allocation",
+    ),)
     course = mapped_column(String(100), primary_key=True)
     origin = mapped_column(String(100), primary_key=True)
     destination = mapped_column(String(100), primary_key=True)
     seat = mapped_column(String(8), primary_key=True)
-    ticket_code = mapped_column(ForeignKey("tickets.code", ondelete="CASCADE"), nullable=False, index=True)
+    ticket_code = mapped_column(ForeignKey("tickets.code", ondelete="CASCADE"), index=True)
+    checkout_key = mapped_column(String(64), index=True)
+    holder_id = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    passenger = mapped_column(Integer)
+    leg = mapped_column(Integer)
+    expires_at = mapped_column(DateTime(timezone=True))
 
 
 class TicketUse(Base):

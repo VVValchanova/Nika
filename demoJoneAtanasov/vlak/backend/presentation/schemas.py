@@ -38,11 +38,30 @@ class JourneyChoice(BaseModel):
     klass: Literal[1, 2] = 2
 
 
+class SeatAvailability(JourneyChoice):
+    # Query strings carry class as text. Validate and coerce it before inventory lookup.
+    klass: int = Field(default=2, ge=1, le=2)
+    checkout_id: UUID | None = None
+
+
+class SeatHold(JourneyChoice):
+    checkout_id: UUID
+    passenger: int = Field(ge=0, lt=8)
+    leg: int = Field(ge=0, lt=2)
+    seat: SeatId | None
+
+
+class ReleaseSeatHolds(BaseModel):
+    checkout_id: UUID
+    keep_passengers: int = Field(default=0, ge=0, le=8)
+
+
 class Buy(JourneyChoice):
     owner: str | None = Field(default=None, max_length=36)
     name: Name | None = None
     passengers: list[Name] | None = Field(default=None, min_length=1, max_length=8)
     request_id: UUID | None = None
+    checkout_id: UUID | None = None
     seats: list[SeatSelection] | None = Field(default=None, min_length=1, max_length=8)
 
 

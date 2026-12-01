@@ -2,8 +2,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from presentation.dependencies import DB, Current, flag
-from presentation.schemas import Buy, JourneyChoice, Scan, ScanResult
+from presentation.dependencies import DB, Current, Token, flag
+from presentation.schemas import Buy, ReleaseSeatHolds, Scan, ScanResult, SeatAvailability, SeatHold
 from services import accounts, seats, tickets
 
 router = APIRouter(prefix="/api")
@@ -15,16 +15,29 @@ def payment_mode():
 
 
 @router.get("/tickets/seats")
-def available_seats(form: Annotated[JourneyChoice, Query()], db: DB, user: Current):
-    accounts.require(user)
+def available_seats(form: Annotated[SeatAvailability, Query()], db: DB, user: Current, token: Token = None):
+    owner = accounts.require(user)
     trip = tickets.resolve_trip(db, form)
-    return seats.availability(db, trip, form.klass)
+    return seats.availability(db, trip, form.klass, seats.scope_for(owner.id, token, form.checkout_id))
+
+
+@router.put("/tickets/seats/hold")
+def hold(form: SeatHold, db: DB, user: Current, token: Token = None):
+    owner = accounts.require(user)
+    trip = tickets.resolve_trip(db, form)
+    return seats.choose(db, trip, form, seats.scope_for(owner.id, token, form.checkout_id))
+
+
+@router.post("/tickets/seats/release", status_code=204)
+def release(form: ReleaseSeatHolds, db: DB, user: Current, token: Token = None):
+    owner = accounts.require(user)
+    seats.release(db, seats.scope_for(owner.id, token, form.checkout_id), form.keep_passengers)
 
 
 @router.post("/tickets/quote")
-def quote(form: Buy, db: DB, user: Current):
-    accounts.require(user)
-    trip, price = tickets.quote(db, form)
+def quote(form: Buy, db: DB, user: Current, token: Token = None):
+    owner = accounts.require(user)
+    trip, price = tickets.quote(db, form, seats.scope_for(owner.id, token, form.checkout_id))
     return {
         "trip": trip, "currency": trip["currency"], "unit_price": price / 100,
         "total": price * len(form.passengers or [""]) / 100,
@@ -32,8 +45,9 @@ def quote(form: Buy, db: DB, user: Current):
 
 
 @router.post("/tickets")
-def buy(form: Buy, db: DB, user: Current):
-    result = tickets.buy(db, form, user.id if user else None, flag("DEMO_PAYMENTS"))
+def buy(form: Buy, db: DB, user: Current, token: Token = None):
+    owner_id = user.id if user else None
+    result = tickets.buy(db, form, owner_id, flag("DEMO_PAYMENTS"), seats.scope_for(owner_id, token, form.checkout_id))
     return {"tickets": result, "demo": True} if form.passengers is not None else result[0]
 
 
