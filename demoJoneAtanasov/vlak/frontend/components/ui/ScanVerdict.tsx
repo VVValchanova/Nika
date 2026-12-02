@@ -13,7 +13,9 @@ const patterns: Record<Verdict, number[]> = {
 };
 const ease = [.16, 1, .3, 1] as const;
 
-export function ScanVerdict({ kind, title, children, haptic = true }: { kind: Verdict; title: string; children?: ReactNode; haptic?: boolean }) {
+export function ScanVerdict({ kind, title, children, haptic = true, instant = false }: {
+  kind: Verdict; title: string; children?: ReactNode; haptic?: boolean; instant?: boolean;
+}) {
   const reduce = useReducedMotion();
   const closed = kind === "valid" || kind === "confirmed";
   useEffect(() => {
@@ -21,7 +23,8 @@ export function ScanVerdict({ kind, title, children, haptic = true }: { kind: Ve
     try { navigator.vibrate?.(patterns[kind]); } catch { /* vibration is optional */ }
   }, [kind, haptic]);
   return <motion.div className={`scan-verdict verdict-${kind}`} role="status"
-    initial={reduce ? false : { clipPath: "circle(0% at 50% 40%)" }} animate={{ clipPath: "circle(150% at 50% 40%)" }}
+    initial={reduce || instant ? false : { clipPath: "circle(0% at 50% 40%)" }}
+    animate={reduce || instant ? undefined : { clipPath: "circle(150% at 50% 40%)" }}
     transition={{ duration: .6, ease }}>
     <svg className="sv-mark" viewBox="0 0 120 120" aria-hidden="true">
       {closed ? <>

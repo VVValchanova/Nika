@@ -107,11 +107,15 @@ test("purchase, show QR, scan a synthetic camera feed and confirm use", async ({
     await scanner.getByLabel("Номер на влака").fill(id);
     await scanner.getByRole("button", { name: "Включи камерата" }).click();
     await expect(scanner.getByText("Валиден билет", { exact: true })).toBeVisible({ timeout: 12000 });
+    await expect(scanner.locator(".scan-verdict.verdict-valid")).toBeVisible();
     await expect(scanner.getByLabel("Код на билет")).toHaveValue(code);
     await scanner.getByRole("button", { name: "Потвърди използване" }).click();
     await expect(scanner.getByText("Използването е потвърдено")).toBeVisible();
+    await expect(scanner.locator(".scan-verdict.verdict-used")).toContainText("Използван билет");
     await scanner.getByRole("button", { name: "Провери", exact: true }).click();
     await expect(scanner.getByText("Вече използван.")).toBeVisible();
+    await expect(scanner.locator(".scan-verdict.verdict-used")).toContainText("Използван билет");
+    await expect(scanner.getByRole("button", { name: "Потвърди използване" })).toHaveCount(0);
   } finally {
     await admin.request.put("/api/admin/schedules/" + line, { data: { ...schedule, enabled: false } });
     await admin.close();
@@ -133,9 +137,11 @@ test("show the camera permission failure and accept a manual code", async ({ con
   await page.getByLabel("Код на билет").fill("missing-ticket");
   await page.getByRole("button", { name: "Провери", exact: true }).click();
   await expect(page.getByText("Билетът не съществува.")).toBeVisible();
+  await expect(page.locator(".scan-verdict.verdict-invalid")).toContainText("Невалиден билет");
   await page.route("**/api/inspection/check", route => route.abort());
   await page.getByRole("button", { name: "Провери", exact: true }).click();
   await expect(page.getByText("Проверката е недостъпна")).toBeVisible();
+  await expect(page.locator(".scan-verdict.verdict-unavailable")).toBeVisible();
 });
 
 for (const width of [390, 768, 1440]) {

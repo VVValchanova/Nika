@@ -81,6 +81,7 @@ class Scan(BaseModel):
 class ScanResult(BaseModel):
     valid: bool
     confirmed: bool | None = None
+    already_used: bool | None = None
     reason: str | None = None
     route: str | None = None
     used_at: datetime | None = None

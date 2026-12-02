@@ -209,8 +209,8 @@ def check(db, code, course, inspector_id, confirm=False):
     leg = next((part for part in ticket.journey["legs"] if part["course"] == course), None)
     if not leg:
         return {"valid": False, "reason": "За друг влак."}
-    if db.get(TicketUse, (code, course)):
-        return {"valid": False, "reason": "Вече използван."}
+    if previous_use := db.get(TicketUse, (code, course)):
+        return {"valid": False, "already_used": True, "reason": "Вече използван.", "used_at": previous_use.used_at}
     timestamp = now()
     earliest, latest = window(leg)
     if timestamp < earliest:
@@ -227,6 +227,6 @@ def check(db, code, course, inspector_id, confirm=False):
             db.commit()
         except IntegrityError:
             db.rollback()
-            return {"valid": False, "reason": "Вече използван."}
+            return {"valid": False, "already_used": True, "reason": "Вече използван."}
         result["used_at"] = timestamp
     return result

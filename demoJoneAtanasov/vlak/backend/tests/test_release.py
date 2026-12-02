@@ -90,8 +90,11 @@ def test_purchase_sessions_ownership_and_ticket_states(clients, monkeypatch):
     monkeypatch.setattr(tickets, "now", lambda: CLOCK + timedelta(hours=6))
     assert check(form)["reason"] == "Изтекъл."
     monkeypatch.setattr(tickets, "now", lambda: CLOCK)
-    assert conductor.post("/api/inspection/use", json=form).json()["confirmed"]
-    assert check(form)["reason"] == "Вече използван."
+    confirmed = conductor.post("/api/inspection/use", json=form).json()
+    assert confirmed["confirmed"]
+    used = check(form)
+    assert not used["valid"] and used["already_used"] and used["reason"] == "Вече използван."
+    assert used["used_at"] == confirmed["used_at"]
     assert passenger.post("/api/auth/logout").status_code == 204
     assert passenger.get("/api/auth/me").status_code == 401
 

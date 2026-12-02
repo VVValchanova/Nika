@@ -1,13 +1,13 @@
 "use client";
 
-import { Camera, CheckCircle2, CircleX, ScanLine, WifiOff } from "lucide-react";
-import { motion } from "motion/react";
+import { Camera, ScanLine } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ApiError, localDate, localTime, message } from "../../lib/api";
 import { Heading, Loading, Notice, SignIn } from "../../components/shared";
 import { useSession } from "../../components/shell";
+import { ScanVerdict } from "../../components/ui/ScanVerdict";
 
-type Result = { valid: boolean; confirmed?: boolean; reason?: string; route?: string; used_at?: string };
+type Result = { valid: boolean; confirmed?: boolean; already_used?: boolean; reason?: string; route?: string; used_at?: string };
 type Input = { code: string; course: string };
 
 export default function Page() {
@@ -23,11 +23,12 @@ function Scanner() {
   const [train, setTrain] = useState("");
   const [code, setCode] = useState("");
   const [result, setResult] = useState<{ input: Input; value: Result }>();
-  const [notice, setNotice] = useState<{ text: string; unavailable: boolean }>();
+  const [notice, setNotice] = useState<{ input: Input; text: string; unavailable: boolean }>();
   const [camera, setCamera] = useState(false);
   const [cameraError, setCameraError] = useState("");
   const [busy, setBusy] = useState(false);
   const checking = useRef(false);
+  const outcome = useRef<HTMLDivElement>(null);
   const course = `${day || localDate()}/${train.trim()}`;
 
   const check = useCallback(async (input: Input, confirm = false) => {
@@ -45,7 +46,7 @@ function Scanner() {
       setResult({ input, value });
     } catch (error) {
       const unavailable = error instanceof ApiError && (error.status === 0 || error.status >= 500);
-      setNotice({ text: message(error), unavailable });
+      setNotice({ input, text: message(error), unavailable });
     } finally {
       setBusy(false);
       checking.current = false;
@@ -65,7 +66,15 @@ function Scanner() {
     void check({ code: code.trim(), course });
   }
 
-  const current = result?.input.code === code.trim() && result?.input.course === course ? result : undefined;
+  const matches = (input?: Input) => input?.code === code.trim() && input?.course === course;
+  const current = matches(result?.input) ? result : undefined;
+  const problem = matches(notice?.input) ? notice : undefined;
+  const verdict = current?.value;
+  const kind = verdict?.confirmed || verdict?.already_used ? "used" : verdict?.valid ? "valid" : "invalid";
+
+  useEffect(() => {
+    if (current || problem) outcome.current?.scrollIntoView({ block: "nearest" });
+  }, [current, problem]);
 
   return <div className="scanner-grid">
     <form className="panel form" onSubmit={submit}>
@@ -77,22 +86,19 @@ function Scanner() {
       <label>Код на билет<input value={code} required maxLength={64} autoComplete="off" spellCheck={false}
         disabled={busy} onChange={event => setCode(event.target.value)}/></label>
       <button disabled={busy || !train.trim() || !code.trim()}><ScanLine size={19} aria-hidden="true"/>{busy ? "Проверка…" : "Провери"}</button>
-      {notice && <div className="scan-result invalid" role="status">
-        <WifiOff aria-hidden="true"/><div>{notice.unavailable && <strong>Проверката е недостъпна</strong>}<p>{notice.text}</p></div>
-      </div>}
-      {current && <motion.div
-        key={current.value.confirmed ? "used" : current.value.valid ? "valid" : "invalid"}
-        className={`scan-result ${current.value.valid ? "valid" : "invalid"}`}
-        initial={{ opacity: .65 }} animate={{ opacity: 1 }} role="status">
-        {current.value.valid ? <CheckCircle2 aria-hidden="true"/> : <CircleX aria-hidden="true"/>}
-        <div><strong>{current.value.confirmed ? "Използването е потвърдено" :
-          current.value.valid ? "Валиден билет" : "Невалиден билет"}</strong>
-          <p>{current.value.reason || current.value.route}</p>
+      {(current || problem) && <div className="scanner-outcome" ref={outcome}>
+        {problem && (problem.unavailable
+          ? <ScanVerdict kind="unavailable" title="Проверката е недостъпна" instant><p>{problem.text}</p></ScanVerdict>
+          : <Notice>{problem.text}</Notice>)}
+        {current && <ScanVerdict key={kind} kind={kind} instant
+          title={kind === "used" ? "Използван билет" : kind === "valid" ? "Валиден билет" : "Невалиден билет"}>
+          {current.value.confirmed && <p>Използването е потвърдено</p>}
+          {(current.value.reason || current.value.route) && <p>{current.value.reason || current.value.route}</p>}
           {current.value.used_at && <small>{localTime(current.value.used_at)}</small>}
-        </div>
-      </motion.div>}
-      {current?.value.valid && !current.value.confirmed && <button type="button" className="confirm"
-        disabled={busy} onClick={() => { setCamera(false); void check(current.input, true); }}>Потвърди използване</button>}
+        </ScanVerdict>}
+        {current?.value.valid && !current.value.confirmed && <button type="button"
+          disabled={busy} onClick={() => { setCamera(false); void check(current.input, true); }}>Потвърди използване</button>}
+      </div>}
     </form>
     <section className="panel form scan-camera">
       <div className="scan-panel-heading"><Camera size={21} aria-hidden="true"/><h2>Камера</h2></div>
