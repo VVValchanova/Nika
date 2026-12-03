@@ -21,7 +21,7 @@ docker compose ps
 - OpenAPI: http://127.0.0.1:8000/docs
 - При зает порт задайте `FRONTEND_PORT` или `BACKEND_PORT` в `.env`.
 
-Compose изчаква PostgreSQL, изпълнява `alembic upgrade head` и добавя демо разписания и статии. Инициализацията запазва локалните редакции. Данните се пазят във volume `postgres`. Архивирайте го преди промени в базата. Проследяваният файл `vlak.db` е оригиналната празна SQLite база на демото. Приложението използва PostgreSQL.
+Compose изчаква PostgreSQL, изпълнява `alembic upgrade head` и добавя демо разписания и статии. Инициализацията запазва локалните редакции. Данните се пазят във volume `postgres`. Архивирайте го преди промени в базата. Приложението използва PostgreSQL.
 
 За промени във frontend-а стартирайте `npm ci` и `npm run dev` от `Nika/vlak/frontend`. Backend-ът може да остане в Compose. Задайте `BACKEND_URL` за Next.js, ако API е на различен порт. Клиентските заявки минават през Next.js на същия origin.
 
