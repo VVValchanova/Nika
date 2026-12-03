@@ -1,0 +1,152 @@
+/*
+ * tokens.css — „Нишка“ design tokens. Components use only these names, never raw hex.
+ * Dark „Нощ“ is the default identity; light „Ден“ is a full theme. Every text/surface
+ * pair is checked by tests/tokens.spec.ts (WCAG AA).
+ */
+
+@font-face {
+  /* Metric-matched local fallback so swapping in the web font does not shift layout. */
+  font-family: "Nika Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Roboto");
+  size-adjust: 102%;
+  ascent-override: 94%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg: #0B0D2B;
+  --bg-elevated: #14173F;
+  --glass-1: rgb(255 255 255 / .04);
+  --glass-2: rgb(255 255 255 / .07);
+  --glass-3: rgb(255 255 255 / .11);
+  --glass-border: rgb(255 255 255 / .10);
+  --glass-border-strong: rgb(255 255 255 / .18);
+  --glass-fill: linear-gradient(180deg, rgb(255 255 255 / .06), rgb(255 255 255 / .02));
+  --nav-glass: rgb(16 18 58 / .74);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / .08);
+  --shadow-float: 0 30px 80px -24px rgb(0 0 0 / .7);
+  --shadow-soft: 0 18px 40px -24px rgb(0 0 0 / .8);
+  --scrim: rgb(6 7 26 / .62);
+
+  /* Text */
+  --text: #EEF8F7;
+  --text-muted: #A9C3CF;
+  --text-subtle: #8DA6BA;
+
+  /* Actions */
+  --primary: #DDF2F0;
+  --on-primary: #10123A;
+
+  /* The thread: the owner's palette — aqua, sky, steel blue. Brand only — never body text or large flat areas. */
+  --thread-1: #DDF2F0;
+  --thread-2: #7CC4D8;
+  --thread-3: #5B7FC0;
+  --thread: linear-gradient(90deg, var(--thread-1), var(--thread-2) 55%, var(--thread-3));
+  --thread-glow: rgb(124 196 216 / .38);
+  --on-thread: #10123A;
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--thread-2), 0 0 18px 2px var(--thread-glow);
+
+  /* Network field */
+  --net-line: #A9C3CF;
+  --net-border: #4F6A92;
+  --horizon: rgb(124 196 216 / .24);
+  --horizon-2: rgb(53 85 135 / .45);
+
+  /* Status (also drives thread states) */
+  --ok-solid: #3DDC97;  --ok-on: #10123A;  --ok-fg: #3DDC97;  --ok-bg: rgb(61 220 151 / .12);  --ok-border: rgb(61 220 151 / .35);
+  --delay-solid: #FFB547; --delay-on: #10123A; --delay-fg: #FFB547; --delay-bg: rgb(255 181 71 / .12); --delay-border: rgb(255 181 71 / .35);
+  --bad-solid: #FF4D5E; --bad-on: #10123A; --bad-fg: #FF8C96; --bad-bg: rgb(255 77 94 / .12); --bad-border: rgb(255 77 94 / .38);
+  --info-solid: #7CC4D8; --info-on: #10123A; --info-fg: #7CC4D8; --info-bg: rgb(124 196 216 / .12); --info-border: rgb(124 196 216 / .35);
+
+  /* Boarding pass: printed paper and ink in both themes */
+  --pass-paper: #F2F9F8;
+  --pass-ink: #10123A;
+  --pass-ink-2: #44536E;
+  --pass-rule: rgb(16 18 58 / .16);
+
+  /* Grain */
+  --grain: .03;
+
+  /* Type */
+  --font-sans: "Geologica Variable", "Nika Fallback", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "Consolas", monospace;
+  --display: clamp(3rem, 2rem + 5vw, 7.5rem);
+  --h1: clamp(2.5rem, 1.8rem + 3vw, 4.5rem);
+  --h2: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+  --h3: 1.375rem;
+  --body: 1.0625rem;
+  --small: .9375rem;
+  --tiny: .8125rem;
+
+  /* Shape */
+  --r-12: 12px; --r-18: 18px; --r-24: 24px; --r-32: 32px; --r-full: 999px;
+
+  /* Space (8-pt) */
+  --s-1: 8px; --s-2: 16px; --s-3: 24px; --s-4: 32px; --s-5: 40px; --s-6: 48px; --s-8: 64px; --s-10: 80px;
+  --section: clamp(96px, 12vw, 192px);
+  --page: 1240px;
+  --gutter: clamp(16px, 4vw, 40px);
+  --nav-h: 64px;
+  --dock-space: 0px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --t-micro: 150ms;
+  --t-ui: 280ms;
+  --t-hero: 900ms;
+}
+
+:root[data-theme="light"], [data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #EAF6F5;
+  --bg-elevated: #FFFFFF;
+  --glass-1: rgb(255 255 255 / .72);
+  --glass-2: #FFFFFF;
+  --glass-3: #DDF2F0;
+  --glass-border: rgb(16 18 58 / .08);
+  --glass-border-strong: rgb(16 18 58 / .16);
+  --glass-fill: linear-gradient(180deg, #FFFFFF, #F6FBFB);
+  --nav-glass: rgb(255 255 255 / .78);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 1);
+  --shadow-float: 0 30px 60px -30px rgb(16 18 58 / .24), 0 2px 6px -2px rgb(16 18 58 / .06);
+  --shadow-soft: 0 30px 60px -30px rgb(16 18 58 / .2);
+  --scrim: rgb(16 18 58 / .36);
+
+  --text: #10123A;
+  --text-muted: #355587;
+  --text-subtle: #4A5A78;
+
+  --primary: #10123A;
+  --on-primary: #FFFFFF;
+
+  --thread-1: #2B8FAD;
+  --thread-2: #355587;
+  --thread-3: #10123A;
+  --thread-glow: rgb(53 85 135 / .22);
+  --on-thread: #FFFFFF;
+  /* Composite tokens are resolved where declared, so the light scope restates them. */
+  --thread: linear-gradient(90deg, var(--thread-1), var(--thread-2) 55%, var(--thread-3));
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--thread-2), 0 0 18px 2px var(--thread-glow);
+
+  --net-line: #355587;
+  --net-border: #7CC4D8;
+  --horizon: rgb(124 196 216 / .45);
+  --horizon-2: rgb(53 85 135 / .18);
+
+  --ok-solid: #0B7A4A;  --ok-on: #FFFFFF; --ok-fg: #0A6A40;  --ok-bg: rgb(14 138 85 / .09);  --ok-border: rgb(14 138 85 / .3);
+  --delay-solid: #925800; --delay-on: #FFFFFF; --delay-fg: #8A5300; --delay-bg: rgb(178 107 0 / .1); --delay-border: rgb(178 107 0 / .32);
+  --bad-solid: #B01A30; --bad-on: #FFFFFF; --bad-fg: #A3162B; --bad-bg: rgb(194 29 53 / .08); --bad-border: rgb(194 29 53 / .3);
+  --info-solid: #355587; --info-on: #FFFFFF; --info-fg: #355587; --info-bg: rgb(53 85 135 / .08); --info-border: rgb(53 85 135 / .3);
+
+  --grain: 0;
+}
+
+@media (max-width: 899px) {
+  :root { --nav-h: 56px; --dock-space: calc(88px + env(safe-area-inset-bottom)); --body: 1.0625rem; }
+}

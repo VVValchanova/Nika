@@ -1,0 +1,19 @@
+/* gallery.css — layout of the /dev/ui style guide only. */
+.gallery { max-width: none; }
+.content[data-route="dev"] > .page { max-width: 1680px !important; }
+.g-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.g-column { display: grid; align-content: start; gap: 28px; padding: 28px; border-radius: var(--r-32); background: var(--bg); color: var(--text); border: 1px solid var(--glass-border); min-width: 0; }
+.g-block { display: grid; gap: 14px; }
+.g-block > h3 { font-size: var(--small); color: var(--text-muted); font-weight: 600; }
+.g-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.g-wide { flex-basis: 100%; min-width: 0; display: grid; gap: 12px; }
+.g-swatch { display: grid; gap: 6px; width: 92px; font-size: 11px; color: var(--text-muted); }
+.g-swatch i { height: 44px; border-radius: 12px; border: 1px solid var(--glass-border); }
+.g-swatch code { overflow-wrap: anywhere; }
+.g-display { font-size: clamp(2rem, 3vw, 3.25rem); font-weight: 300; letter-spacing: -.04em; line-height: .95; }
+.g-flap { font-size: 3rem; font-weight: 600; letter-spacing: -.03em; }
+.g-glass { display: flex; align-items: center; gap: 16px; padding: 24px; max-width: 440px; }
+.g-stage { margin: 0; height: 280px; }
+.g-stage-label { position: absolute; left: 20px; bottom: 16px; font-size: var(--tiny); color: var(--text-muted); }
+.g-qr { padding: 8px; background: #fff; border-radius: 12px; }
+@media (max-width: 1099px) { .g-columns { grid-template-columns: 1fr; } }

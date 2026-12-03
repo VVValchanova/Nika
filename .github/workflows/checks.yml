@@ -1,0 +1,71 @@
+name: Railway checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  release-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DEMO_PAYMENTS: "true"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: Nika/vlak/frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: Nika/vlak/frontend
+        run: npm ci
+      - name: Frontend lint and type check
+        working-directory: Nika/vlak/frontend
+        run: |
+          npm run lint
+          npm run typecheck
+      - name: Generate ephemeral test credentials
+        run: |
+          for name in POSTGRES_PASSWORD NIKA_TEST_ADMIN_PASSWORD NIKA_TEST_CONDUCTOR_PASSWORD; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          echo "NIKA_TEST_ADMIN_EMAIL=ci-admin@example.com" >> "$GITHUB_ENV"
+          echo "NIKA_TEST_CONDUCTOR_EMAIL=ci-conductor@example.com" >> "$GITHUB_ENV"
+      - name: Build and start Compose stack
+        run: docker compose up -d --build --wait
+      - name: PostgreSQL migration, backend lint and integration tests
+        run: |
+          docker compose exec -T backend python -m pip install -r requirements-dev.txt
+          docker compose exec -T backend alembic check
+          docker compose exec -T backend ruff check .
+          docker compose exec -T backend python -m pytest -q
+      - name: Create browser test roles
+        run: |
+          docker compose exec -T \
+            -e NIKA_TEST_ADMIN_EMAIL -e NIKA_TEST_ADMIN_PASSWORD \
+            -e NIKA_TEST_CONDUCTOR_EMAIL -e NIKA_TEST_CONDUCTOR_PASSWORD \
+            backend python -m tests.provision_browser
+      - name: Browser tests
+        working-directory: Nika/vlak/frontend
+        run: |
+          npx playwright install --with-deps chromium
+          npm test
+      - name: Service logs
+        if: failure()
+        run: docker compose logs --tail=100
+      - name: Browser verification artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-verification
+          path: Nika/vlak/frontend/test-results
+          if-no-files-found: ignore

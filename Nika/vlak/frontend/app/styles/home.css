@@ -1,0 +1,135 @@
+/*
+ * home.css — the home Stage (network field + planner), the planner bar shared with the
+ * timetable, the live next-departures list and the map section.
+ */
+
+/* ——— Planner bar ——— */
+.planner { display: grid; gap: 10px; }
+.planner-stations { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.planner-stations .swap-button { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 2; }
+.planner-stations [data-station="to"] { padding-left: 52px; }
+.planner-stations [data-station="to"] .sf-end { left: 30px; }
+.planner-submit { width: 100%; }
+.planner-bar { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; align-items: stretch; padding: 8px; border-radius: 36px; background: var(--glass-fill); border: 1px solid var(--glass-border); box-shadow: var(--highlight), var(--shadow-soft); }
+.planner-bar .planner-submit { width: auto; min-height: 72px; }
+
+/* ——— Stage hero ——— */
+.nika-home { padding-bottom: 32px; }
+.hero { min-height: min(100svh, 980px); display: grid; }
+.hero-grid {
+  position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(360px, 480px); gap: 48px; align-items: end;
+  width: 100%; max-width: var(--page); margin: 0 auto;
+  padding: calc(12px + var(--nav-h) + clamp(48px, 10vh, 140px)) var(--gutter) clamp(32px, 6vh, 72px);
+}
+.hero-copy { display: grid; min-width: 0; gap: 28px; align-content: end; }
+.hero-chip {
+  justify-self: start; display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 16px;
+  border-radius: var(--r-full); background: var(--glass-2); border: 1px solid var(--glass-border); box-shadow: var(--highlight);
+  font-size: var(--small); font-weight: 560; color: var(--text);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.hero-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok-solid); box-shadow: 0 0 10px var(--ok-solid); }
+.hero h1 { font-size: var(--display); font-weight: 300; letter-spacing: -.045em; line-height: .95; overflow-wrap: anywhere; }
+.hero h1 .thread-text { font-weight: 700; padding-right: .04em; }
+.hero-lede { max-width: 44ch; font-size: 1.1875rem; color: var(--text-muted); }
+.hero-planner {
+  display: grid; gap: 14px; padding: 14px; outline: none; min-width: 0;
+  border-radius: 36px; background: var(--nav-glass); border: 1px solid var(--glass-border);
+  backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: var(--highlight), var(--shadow-float);
+}
+.planner-stage .planner-stations { grid-template-columns: 1fr; }
+.planner-stage .planner-stations .swap-button { left: auto; right: 18px; translate: 0 -50%; }
+.planner-stage .planner-stations [data-station="to"] { padding-left: 44px; }
+.planner-stage .planner-stations [data-station="to"] .sf-end { left: 18px; }
+.planner-stage .station-field select { padding-right: 66px !important; background-position: right 58px center !important; }
+.quick-stops { display: flex; flex-wrap: wrap; gap: 6px; }
+.quick-stop {
+  flex: none; min-height: 40px; padding: 0 14px; border-radius: var(--r-full); border: 1px solid var(--glass-border);
+  background: transparent; color: var(--text-muted); font-size: var(--small); font-weight: 560; cursor: pointer;
+}
+.quick-stop:hover:not(:disabled) { color: var(--text); background: var(--glass-2); }
+.quick-stop[aria-pressed="true"] { color: var(--text); background: var(--glass-2); box-shadow: inset 0 0 0 1.5px var(--thread-2); border-color: transparent; }
+
+.next-departures { list-style: none; display: grid; gap: 4px; padding-top: 6px; border-top: 1px solid var(--glass-border); }
+.next-departures a {
+  display: grid; grid-template-columns: auto minmax(16px, 1fr) auto auto auto 18px; align-items: center; gap: 12px;
+  min-height: 52px; padding: 0 12px; border-radius: var(--r-18); text-decoration: none; color: var(--text);
+}
+.next-departures a:hover { background: var(--glass-2); }
+.nd-time { font-size: 1.375rem; font-weight: 600; letter-spacing: -.02em; }
+.nd-thread { height: 2px; border-radius: 1px; background: var(--thread); opacity: .7; }
+.nd-arrive { color: var(--text-muted); font-weight: 500; }
+.nd-price { font-weight: 600; }
+.next-departures svg { color: var(--text-muted); }
+
+@media (max-width: 999px) {
+  .hero { min-height: min(740px, 100svh); }
+  .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr); align-items: center; gap: 24px; padding-top: calc(12px + var(--nav-h) + 28px + env(safe-area-inset-top)); padding-bottom: calc(var(--dock-space) + 24px); }
+  .hero-copy { gap: 16px; }
+  .hero h1 { font-size: clamp(2.375rem, 6vw, 4rem); }
+  .hero-lede { font-size: var(--body); }
+  .planner-stage .date-field { grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
+  .planner-stage .df-input { padding-inline: 12px; }
+  .planner-stage .df-quick button { min-height: 44px; padding: 0 12px; }
+  .planner-stage .station-field, .planner-stage .df-input { min-height: 58px; padding-top: 6px; padding-bottom: 6px; }
+  .planner-stage .planner-submit { min-height: 58px; }
+  .hero-planner { padding: 10px; gap: 10px; border-radius: 30px; }
+  .station-field, .df-input { min-height: 62px; }
+  .quick-stop { min-height: 44px; padding-inline: 12px; }
+  .next-departures a {
+    grid-template-columns: auto minmax(12px, 1fr) auto auto 18px;
+    grid-template-areas: "leave line arrive price arrow" "status status status status status";
+    gap: 4px 8px; padding: 8px;
+  }
+  .nd-time { grid-area: leave; }
+  .nd-thread { grid-area: line; }
+  .nd-arrive { grid-area: arrive; }
+  .nd-price { grid-area: price; }
+  .nd-status { grid-area: status; }
+  .next-departures a > svg { grid-area: arrow; }
+}
+@media (max-width: 799px) {
+  .planner-bar { grid-template-columns: minmax(0, 1fr) auto; }
+  .planner-bar .planner-stations { grid-column: 1 / -1; }
+  .planner-bar .planner-submit { min-height: 62px; }
+}
+@media (max-width: 719px) {
+  .hero { min-height: auto; }
+  .hero-grid { grid-template-columns: minmax(0, 1fr); align-items: start; padding-bottom: 24px; }
+  .hero h1 { font-size: clamp(2.5rem, 10vw, 4rem); }
+  .hero-chip { padding-block: 6px; }
+  .hero-chip i { flex: none; }
+  .hero-lede { display: none; }
+}
+@media (max-width: 499px) {
+  .planner-bar { grid-template-columns: minmax(0, 1fr); border-radius: var(--r-24); }
+  .planner-bar .planner-stations { grid-template-columns: minmax(0, 1fr); }
+  .planner-bar .planner-stations .swap-button { left: auto; right: 14px; translate: 0 -50%; }
+  .planner-bar .station-field select { padding-right: 62px !important; background-position: right 56px center !important; }
+  .planner-bar .planner-stations [data-station="to"] { padding-left: 44px; }
+  .planner-bar .planner-stations [data-station="to"] .sf-end { left: 18px; }
+}
+@media (max-width: 379px) {
+  .planner-stage .date-field { grid-template-columns: minmax(0, 1fr); }
+  .planner-stage .df-quick button { flex: 1; }
+}
+/* On phones the assistant launcher would sit on the planner; the home hero links to it instead. */
+@media (max-width: 899px) { body:has(.content[data-route="home"]) .chat-trigger { display: none; } }
+
+/* ——— Sections ——— */
+.home-section { max-width: var(--page); margin: 0 auto; padding: var(--section) var(--gutter) 0; }
+.section-head { display: grid; gap: 16px; max-width: 760px; margin-bottom: 48px; }
+.section-head h2 { font-weight: 300; font-size: var(--h1); letter-spacing: -.04em; }
+.section-head h2 .thread-text { font-weight: 700; }
+.section-head p { color: var(--text-muted); font-size: 1.1875rem; }
+.map-panel { display: grid; gap: 12px; }
+.map-strip { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; padding: 20px 24px; border-radius: var(--r-24); background: var(--glass-fill); border: 1px solid var(--glass-border); box-shadow: var(--highlight); }
+.map-strip p { font-size: 1.25rem; }
+.map-course { min-width: min(280px, 100%); }
+@media (max-width: 599px) {
+  .section-head { gap: 12px; margin-bottom: 24px; }
+  .section-head p { font-size: var(--body); }
+  .map-strip { padding: 16px; }
+  .map-course { width: 100%; }
+}

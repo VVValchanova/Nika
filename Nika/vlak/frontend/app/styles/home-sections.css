@@ -1,0 +1,166 @@
+/*
+ * home-sections.css — the sections after the home Stage. Each one has its own composition:
+ * board (a list), story (sticky phone + steps), features (asymmetric grid), conductors (split),
+ * assistant (one centred statement), news (lead + two), final Stage.
+ */
+
+/* ——— Departure board ——— */
+.board-section .tabs { margin-bottom: 20px; }
+.board { border-radius: var(--r-32); background: var(--glass-fill); border: 1px solid var(--glass-border); box-shadow: var(--highlight), var(--shadow-soft); overflow: hidden; }
+.board-head, .board-rows a { display: grid; grid-template-columns: 120px minmax(0, 1.2fr) minmax(0, 1fr) auto 110px; align-items: center; gap: 20px; padding: 0 28px; }
+.board-head { min-height: 48px; border-bottom: 1px solid var(--glass-border); font-size: var(--tiny); color: var(--text-muted); font-weight: 560; }
+.board-rows { list-style: none; }
+.board-rows li + li { border-top: 1px solid var(--glass-border); }
+.board-rows a { min-height: 76px; color: var(--text); text-decoration: none; transition: background var(--t-micro); }
+.board-rows a:hover { background: var(--glass-2); }
+.board-time { font-size: 2rem; font-weight: 600; letter-spacing: -.03em; }
+.board-train { color: var(--text-muted); font-size: var(--small); }
+.board-arrive { color: var(--text-muted); }
+.board-price { justify-self: end; font-weight: 600; font-size: 1.125rem; }
+.board .skeleton, .board .empty-state { margin: 16px; }
+.board-note { display: flex; align-items: center; gap: 10px; margin-top: 16px; color: var(--text-muted); font-size: var(--small); }
+@media (max-width: 799px) {
+  .board-head { display: none; }
+  .board-rows a { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "time arrive price" "train train status"; gap: 4px 12px; padding: 14px 16px; }
+  .board-time { grid-area: time; font-size: 1.625rem; } .board-arrive { grid-area: arrive; } .board-price { grid-area: price; }
+  .board-train { grid-area: train; overflow-wrap: anywhere; } .board-status { grid-area: status; justify-self: end; }
+}
+@media (max-width: 419px) {
+  .board-rows a { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "time price" "arrive status" "train train"; }
+}
+
+/* ——— How it works: sticky phone ——— */
+.story-grid { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 80px; align-items: start; }
+.story-phone { position: sticky; top: calc(var(--nav-h) + 56px); }
+.phone {
+  position: relative; aspect-ratio: 9 / 18.5; padding: 14px; border-radius: 48px;
+  background: var(--bg-elevated); border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--highlight), var(--shadow-float), 0 0 0 8px var(--glass-1);
+}
+.phone-notch { position: absolute; top: 22px; left: 50%; translate: -50% 0; width: 90px; height: 24px; border-radius: 12px; background: var(--bg); z-index: 2; }
+.phone-screen { height: 100%; padding: 56px 16px 16px; border-radius: 36px; background: var(--bg); overflow: hidden; display: grid; align-content: start; gap: 12px; animation: lift 400ms var(--ease-out); }
+.ps-route { display: flex; align-items: center; gap: 10px; font-size: 1.125rem; }
+.ps-route i { flex: 1; height: 2px; background: var(--thread); }
+.ps-row { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 14px; border-radius: 18px; background: var(--glass-2); }
+.ps-row b { font-size: 1.375rem; }
+.ps-row span { height: 2px; background: var(--thread); opacity: .7; }
+.ps-row em { font-style: normal; color: var(--text-muted); }
+.ps-seats .seat-map { transform: scale(.82); transform-origin: top left; width: 122%; }
+.ps-seats .sm-legend { display: none; }
+.ps-pay { display: grid; gap: 10px; justify-items: start; padding-top: 40px; }
+.ps-pay p { color: var(--text-muted); }
+.ps-pay b { font-size: 3rem; letter-spacing: -.04em; font-weight: 600; }
+.ps-pay i { width: 100%; height: 56px; margin-top: 20px; border-radius: var(--r-full); background: var(--primary); }
+.ps-qr { display: grid; justify-items: center; gap: 14px; padding-top: 40px; text-align: center; color: var(--text-muted); font-size: var(--small); }
+.ps-qr > div { padding: 14px; border-radius: 22px; background: #fff; }
+.story-steps { position: relative; list-style: none; display: grid; gap: 0; padding-left: 40px; }
+.story-thread { position: absolute; left: 6px; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: var(--glass-3); }
+.story-thread::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--thread); transform-origin: top; transform: scaleY(var(--progress, .25)); transition: transform 600ms var(--ease-out); }
+.story-steps li { position: relative; display: grid; gap: 12px; min-height: 62vh; align-content: center; opacity: .4; transition: opacity var(--t-ui); }
+.story-steps li[data-active] { opacity: 1; }
+.story-steps li::before { content: ""; position: absolute; left: -40px; top: 50%; width: 15px; height: 15px; margin-top: -7px; border-radius: 50%; background: var(--bg); border: 3px solid var(--glass-border-strong); }
+.story-steps li[data-active]::before { border-color: var(--thread-2); box-shadow: 0 0 16px var(--thread-glow); }
+.story-number { font-size: 4.5rem; font-weight: 300; letter-spacing: -.05em; line-height: 1; color: var(--text-muted); }
+.story-steps h3 { font-size: var(--h2); font-weight: 400; letter-spacing: -.03em; }
+.story-steps p { max-width: 42ch; color: var(--text-muted); font-size: 1.1875rem; }
+.story-inline { display: none; }
+@media (max-width: 899px) {
+  .story-grid { grid-template-columns: 1fr; gap: 0; }
+  .story-phone { display: none; }
+  .story-steps li { min-height: 0; opacity: 1; padding: 32px 0; }
+  .story-inline { display: block; max-width: 340px; height: 320px; margin-top: 12px; border-radius: 32px; overflow: hidden; border: 1px solid var(--glass-border); }
+  .story-inline .phone-screen { padding-top: 20px; border-radius: 0; }
+  .story-number { font-size: 3rem; }
+}
+
+/* ——— What Nika does: asymmetric grid ——— */
+.features-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+.feature {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: space-between; padding: 28px; min-height: 280px;
+  border-radius: var(--r-32); background: var(--glass-fill); border: 1px solid var(--glass-border); box-shadow: var(--highlight), var(--shadow-soft);
+  color: var(--text); text-decoration: none; text-align: left; font: inherit; cursor: default; overflow: hidden;
+}
+a.feature, button.feature { cursor: pointer; transition: transform var(--t-ui) var(--ease-out), border-color var(--t-ui); }
+a.feature:hover, button.feature:hover { transform: translateY(-3px); border-color: var(--glass-border-strong); }
+.feature-copy { display: grid; gap: 6px; }
+.feature-copy h3, .f-title { font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; }
+.feature-copy p, .feature-copy > span:not(.f-title) { color: var(--text-muted); }
+.f-pass { grid-column: span 7; grid-row: span 2; background: radial-gradient(120% 80% at 30% 0%, var(--horizon), transparent 60%), var(--glass-fill); }
+.f-pass .boarding-pass { rotate: -2deg; }
+.f-qr { padding: 8px; border-radius: 14px; background: #fff; }
+.f-seats { grid-column: span 5; }
+.f-radar { grid-column: span 5; }
+.f-radar-map { position: relative; height: 180px; margin: -10px -10px 0; }
+.f-train { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 4px var(--thread-glow), 0 0 18px var(--thread-2); animation: pulse 2s var(--ease-out) infinite; }
+.f-chat { grid-column: span 4; border: 1px solid var(--glass-border); }
+.f-bubble { justify-self: end; max-width: 90%; padding: 10px 14px; border-radius: 18px 18px 4px 18px; background: var(--primary); color: var(--on-primary); font-size: var(--small); }
+.f-a { justify-self: start; border-radius: 18px 18px 18px 4px; background: var(--glass-3); color: var(--text); }
+.f-install { grid-column: span 3; align-content: space-between; }
+.f-install svg { color: var(--thread-2); }
+@media (max-width: 999px) {
+  .features-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .feature, .f-pass, .f-seats, .f-radar, .f-chat, .f-install { grid-column: auto; grid-row: auto; padding: 20px; }
+  .f-pass { grid-column: 1 / -1; }
+  .f-pass .boarding-pass { rotate: 0deg; }
+}
+
+/* ——— For conductors ——— */
+.conductors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center; }
+.conductor-copy { display: grid; gap: 8px; justify-items: start; }
+.conductor-demo .scan-verdict { min-height: 420px; align-content: center; }
+@media (max-width: 899px) { .conductors { grid-template-columns: minmax(0, 1fr); gap: 24px; } .conductor-demo .scan-verdict { min-height: 320px; } }
+@media (max-width: 419px) {
+  .conductor-copy .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .conductor-copy .segmented label { min-height: 44px; padding-inline: 4px; text-align: center; }
+}
+
+/* ——— Assistant ——— */
+.assistant-callout { display: grid; justify-items: center; gap: 20px; text-align: center; }
+.assistant-callout h2 { font-size: var(--h1); font-weight: 300; letter-spacing: -.04em; max-width: 16ch; font-feature-settings: "locl" 1; }
+.assistant-callout h2 .thread-text { font-weight: 700; }
+.assistant-callout > p:not(.eyebrow) { color: var(--text-muted); font-size: 1.1875rem; max-width: 46ch; }
+
+/* ——— News ——— */
+.news-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; }
+.news-cards { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 16px; }
+.news-card {
+  display: grid; align-content: start; gap: 12px; padding: 12px 12px 24px; border-radius: var(--r-32);
+  background: var(--glass-fill); border: 1px solid var(--glass-border); box-shadow: var(--highlight); color: var(--text); text-decoration: none;
+}
+.news-art { display: block; height: 180px; border-radius: var(--r-24); overflow: hidden; background: radial-gradient(100% 100% at 30% 0%, var(--horizon-2), transparent 70%), var(--bg-elevated); }
+.news-lead .news-art { height: 260px; }
+.thread-art { width: 100%; height: 100%; transition: transform 700ms var(--ease-out); }
+.news-card:hover .thread-art { transform: scale(1.06) translateX(-8px); }
+.news-meta, .news-title, .news-summary { padding: 0 12px; }
+.news-meta { display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: var(--small); }
+.news-title { font-size: 1.375rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
+.news-summary { color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 899px) { .news-cards { grid-template-columns: 1fr; } .news-lead .news-art { height: 200px; } }
+
+/* ——— Final Stage ——— */
+.final-stage { margin-top: var(--section); min-height: 560px; display: grid; place-items: center; }
+.final-stage .network-static { opacity: .55; }
+.final-copy { position: relative; z-index: 1; display: grid; justify-items: center; gap: 20px; max-width: 760px; padding: 80px var(--gutter); text-align: center; }
+.final-copy h2 { font-size: var(--h1); font-weight: 300; letter-spacing: -.04em; font-feature-settings: "locl" 1; }
+.final-copy h2 .thread-text { font-weight: 700; }
+.final-copy p { color: var(--text-muted); font-size: 1.1875rem; }
+.final-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.f-pass .boarding-pass { grid-template-columns: minmax(0, 1fr) 150px; }
+.f-pass .bp-route time { font-size: 2rem; }
+.f-pass .bp-body { padding: 22px; gap: 16px; }
+.f-pass .bp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 699px) {
+  .features-grid { grid-template-columns: minmax(0, 1fr); }
+  .f-pass .boarding-pass { grid-template-columns: minmax(0, 1fr); }
+  .f-pass .bp-body, .f-pass .bp-stub { padding: 16px; }
+  .f-seats .sm-coach { padding-inline: clamp(8px, 3vw, 20px); }
+  .story-steps { padding-left: 28px; }
+  .story-steps li::before { left: -28px; }
+  .story-inline { height: auto; min-height: 240px; }
+  .story-inline .phone-screen { min-height: inherit; }
+  .story-inline .seat-map { transform: none; width: auto; }
+  .story-inline .sm-coach { padding-inline: 10px; }
+  .story-inline .sm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) 12px repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .final-stage { min-height: 0; }
+  .final-copy { padding-block: 56px; }
+}

@@ -1,0 +1,29 @@
+/*
+ * motion.css — shared keyframes and the reduced-motion contract.
+ * Rule: animate transform, opacity, filter and clip-path only. Each animation's reason
+ * is listed in docs/redesign-nishka/02-motion.md.
+ */
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes flap { 0% { transform: perspective(300px) rotateX(-90deg); opacity: .2; } 60% { transform: perspective(300px) rotateX(12deg); opacity: 1; } 100% { transform: none; } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--thread-2) 60%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes print { from { clip-path: inset(0 0 100% 0); transform: translateY(-24px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+@keyframes lift { from { opacity: .4; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.page-enter { animation: lift 350ms var(--ease-out) both; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Reduced motion: no transforms or loops; reveals become short fades; shaders freeze (JS). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 150ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 150ms !important;
+    scroll-behavior: auto !important;
+  }
+  .flap-cell, .ts-head, .ti-pulse, .sk-item i { animation: none !important; }
+  .rise, .sheet[open], .palette[open] { animation-name: fade !important; }
+  .button:hover .button-icon, .sm-seat:hover { transform: none !important; }
+}

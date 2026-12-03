@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: vlak
+      POSTGRES_USER: vlak
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vlak -d vlak"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  backend:
+    build: ./Nika/vlak/backend
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DEMO_PAYMENTS: ${DEMO_PAYMENTS:-true}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-}
+      SECURE_COOKIES: ${SECURE_COOKIES:-false}
+      BDZ_VEHICLE_FEED_URL: ${BDZ_VEHICLE_FEED_URL:-}
+      BDZ_FEED_TERMS_URL: ${BDZ_FEED_TERMS_URL:-}
+    command: ["sh", "-ec", "alembic upgrade head && python -m data.seed && exec uvicorn main:app --host 0.0.0.0"]
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  frontend:
+    build: ./Nika/vlak/frontend
+    environment:
+      BACKEND_URL: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+volumes:
+  postgres:
