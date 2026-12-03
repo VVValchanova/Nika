@@ -23,7 +23,7 @@ docker compose ps
 
 Compose изчаква PostgreSQL, изпълнява `alembic upgrade head` и добавя демо разписания и статии. Инициализацията запазва локалните редакции. Данните се пазят във volume `postgres`. Архивирайте го преди промени в базата. Проследяваният файл `vlak.db` е оригиналната празна SQLite база на демото. Приложението използва PostgreSQL.
 
-За промени във frontend-а стартирайте `npm ci` и `npm run dev` от `demoJoneAtanasov/vlak/frontend`. Backend-ът може да остане в Compose. Задайте `BACKEND_URL` за Next.js, ако API е на различен порт. Клиентските заявки минават през Next.js на същия origin.
+За промени във frontend-а стартирайте `npm ci` и `npm run dev` от `Nika/vlak/frontend`. Backend-ът може да остане в Compose. Задайте `BACKEND_URL` за Next.js, ако API е на различен порт. Клиентските заявки минават през Next.js на същия origin.
 
 ## Демо на места от лаптоп и телефон
 
@@ -121,7 +121,7 @@ docker compose exec -T backend alembic check
 docker compose exec -T backend ruff check .
 docker compose exec -T backend python -m pytest -q
 
-cd demoJoneAtanasov/vlak/frontend
+cd Nika/vlak/frontend
 npm ci
 npm run lint
 npm run typecheck

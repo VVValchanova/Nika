@@ -36,6 +36,6 @@ PostgreSQL stores the seeded recurring schedules plus accounts, orders, tickets,
 
 ## Home image
 
-The [home image](../demoJoneAtanasov/vlak/frontend/public/train.jpg) was created with built-in ImageGen and resized for the app. Generation prompt follows.
+The [home image](../Nika/vlak/frontend/public/train.jpg) was created with built-in ImageGen and resized for the app. Generation prompt follows.
 
 > Wide cinematic photorealistic railway photograph for a Bulgarian passenger rail web app hero banner. A commuter passenger electric locomotive in subdued red and cream is waiting at a modernized but understated Bulgarian station platform in crisp daylight. Train front on right third facing camera at a slight diagonal, train tracks diagonally into distance, left third is shaded darker station platform architecture suitable for overlaid white UI heading. Desaturated cool navy and steel tones with honest documentary railway photography, no logos or legible writing, no people close to camera, no typography, panorama aspect approximately 3:1.

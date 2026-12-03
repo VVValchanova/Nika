@@ -22,12 +22,12 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: demoJoneAtanasov/vlak/frontend/package-lock.json
+          cache-dependency-path: Nika/vlak/frontend/package-lock.json
       - name: Install frontend dependencies
-        working-directory: demoJoneAtanasov/vlak/frontend
+        working-directory: Nika/vlak/frontend
         run: npm ci
       - name: Frontend lint and type check
-        working-directory: demoJoneAtanasov/vlak/frontend
+        working-directory: Nika/vlak/frontend
         run: |
           npm run lint
           npm run typecheck
@@ -55,7 +55,7 @@ jobs:
             -e NIKA_TEST_CONDUCTOR_EMAIL -e NIKA_TEST_CONDUCTOR_PASSWORD \
             backend python -m tests.provision_browser
       - name: Browser tests
-        working-directory: demoJoneAtanasov/vlak/frontend
+        working-directory: Nika/vlak/frontend
         run: |
           npx playwright install --with-deps chromium
           npm test
@@ -67,5 +67,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: browser-verification
-          path: demoJoneAtanasov/vlak/frontend/test-results
+          path: Nika/vlak/frontend/test-results
           if-no-files-found: ignore
