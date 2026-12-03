@@ -1,16 +1,22 @@
+import hashlib
+import hmac
+import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from threading import Barrier
+from time import time
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+import stripe
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from data.database import SessionLocal
 from data.models import Order, SeatReservation, Ticket, TicketUse
 from main import app
-from services import seats, tickets, timetable
+from services import seats, stripe_payments, tickets, timetable
 from services.accounts import create_user
 
 CLOCK = datetime(2031, 1, 5, 6, 0, tzinfo=UTC)
@@ -349,4 +355,119 @@ def test_round_trip_rejects_return_before_arrival(clients):
             "return_journey": {"date": "2031-01-05", "trip_id": "L1r-08:10"}}
     assert passenger.post("/api/tickets/quote", json=form).status_code == 422
     assert passenger.post("/api/tickets", json=form).status_code == 422
+    assert passenger.get("/api/tickets").json() == []
+
+
+@pytest.fixture
+def stripe_sessions(monkeypatch, clients):
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_nika_fixture")
+    monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", "whsec_nika_fixture")
+    monkeypatch.setenv("PUBLIC_APP_URL", "http://localhost:3000")
+    created = {}
+
+    def create(params, *, options):
+        order_id = params["client_reference_id"]
+        session_id = "cs_test_" + order_id
+        assert options["idempotency_key"] == "nika-order-" + order_id
+        assert params["success_url"].endswith(order_id)
+        assert params["payment_method_types"] == ["card"]
+        price = params["line_items"][0]["price_data"]
+        created[order_id] = {
+            "id": session_id, "object": "checkout.session", "mode": "payment",
+            "currency": price["currency"], "amount_total": price["unit_amount"],
+            "client_reference_id": order_id, "payment_status": "unpaid", "status": "open",
+        }
+        return SimpleNamespace(id=session_id, url=f"https://checkout.stripe.com/c/pay/{session_id}")
+
+    def retrieve(session_id):
+        return stripe.checkout.Session.construct_from(
+            next(value for value in created.values() if value["id"] == session_id), None
+        )
+
+    def expire(session_id):
+        entry = next(value for value in created.values() if value["id"] == session_id)
+        entry["status"] = "expired"
+        return retrieve(session_id)
+
+    monkeypatch.setattr(stripe_payments, "sessions", lambda key: SimpleNamespace(
+        create=create, retrieve=retrieve, expire=expire
+    ))
+    yield created
+    with SessionLocal() as db:
+        for order_id in created:
+            order = db.get(Order, order_id)
+            if order is not None:
+                for ticket in db.scalars(select(Ticket).where(Ticket.order_id == order_id)):
+                    db.delete(ticket)
+                db.flush()
+                db.delete(order)
+        db.commit()
+
+
+def stripe_event(client, checkout, *, event_type="checkout.session.completed", signing_secret=b"whsec_nika_fixture"):
+    payload = json.dumps({
+        "id": "evt_test_" + str(uuid4()), "object": "event", "type": event_type, "data": {"object": checkout},
+    }).encode()
+    timestamp = str(int(time()))
+    signature = hmac.new(signing_secret, timestamp.encode() + b"." + payload, hashlib.sha256).hexdigest()
+    return client.post("/api/payments/stripe/webhook", content=payload, headers={
+        "content-type": "application/json", "stripe-signature": f"t={timestamp},v1={signature}",
+    })
+
+
+def test_stripe_issues_round_trip_only_after_verified_payment(clients, stripe_sessions):
+    passenger, _, outsider, webhook = clients
+    route = {**SEAT_ROUTE, "date": "2031-02-06", "checkout_id": str(uuid4())}
+    form = {**route, "passengers": ["Пътник"], "request_id": str(uuid4()), "seats": [["2-42"]],
+            "return_journey": {"date": "2031-02-07", "trip_id": "L1r-08:10"}}
+    assert change_seat(passenger, route, "2-42").status_code == 200
+    assert passenger.get("/api/payment-mode").json() == {"demo": False, "stripe": True}
+    assert passenger.post("/api/tickets", json=form).status_code == 503
+    response = passenger.post("/api/payments/stripe", json=form)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    path = "/api/payments/stripe/" + result["order_id"]
+    assert result["status"] == "pending"
+    assert passenger.post("/api/payments/stripe", json=form).json() == result
+    assert len(stripe_sessions) == 1
+    assert outsider.get(path).status_code == 404
+    assert passenger.get("/api/tickets").json() == []
+    assert not seat_view(outsider, route, "2-42")["available"]
+
+    checkout = stripe_sessions[result["order_id"]]
+    assert checkout["amount_total"] == 858
+    assert stripe_event(webhook, checkout).status_code == 200
+    assert passenger.get(path).json()["status"] == "pending"
+    checkout.update(payment_status="paid", status="complete")
+    assert stripe_event(webhook, checkout, signing_secret=b"whsec_wrong").status_code == 400
+    assert stripe_event(webhook, {**checkout, "amount_total": 1}).status_code == 400
+    assert passenger.get("/api/tickets").json() == []
+    assert stripe_event(webhook, checkout).status_code == 200
+    assert stripe_event(webhook, checkout).status_code == 200
+    assert passenger.get(path).json()["status"] == "paid"
+    issued = passenger.get("/api/tickets").json()
+    assert len(issued) == 2 and {ticket["order_id"] for ticket in issued} == {result["order_id"]}
+    assert all(ticket["status"] == "valid" for ticket in issued)
+    assert passenger.delete("/api/tickets/" + issued[0]["code"]).status_code == 409
+
+
+def test_stripe_expiry_and_owner_cancel_release_seats(clients, stripe_sessions):
+    passenger, _, other, webhook = clients
+    for seat, action in (("2-43", "expire"), ("2-44", "cancel")):
+        route = {**SEAT_ROUTE, "date": "2031-02-07", "checkout_id": str(uuid4())}
+        form = {**route, "passengers": ["Пътник"], "request_id": str(uuid4()), "seats": [[seat]]}
+        assert change_seat(passenger, route, seat).status_code == 200
+        response = passenger.post("/api/payments/stripe", json=form)
+        assert response.status_code == 200, response.text
+        order_id = response.json()["order_id"]
+        path = "/api/payments/stripe/" + order_id
+        assert not seat_view(other, route, seat)["available"]
+        if action == "expire":
+            checkout = {**stripe_sessions[order_id], "status": "expired"}
+            assert stripe_event(webhook, checkout, event_type="checkout.session.expired").status_code == 200
+        else:
+            assert other.post(path + "/cancel").status_code == 404
+            assert passenger.post(path + "/cancel").status_code == 200
+        assert passenger.get(path).json()["status"] == "expired"
+        assert seat_view(other, route, seat)["available"]
     assert passenger.get("/api/tickets").json() == []

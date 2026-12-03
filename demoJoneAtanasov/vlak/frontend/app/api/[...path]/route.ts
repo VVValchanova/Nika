@@ -16,7 +16,8 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
   const url = new URL("/api/" + path.map(encodeURIComponent).join("/"), api);
   url.search = request.nextUrl.search;
   const headers = new Headers();
-  for (const name of ["cookie", "content-type"]) {
+  const isStripeWebhook = path.join("/") === "payments/stripe/webhook";
+  for (const name of isStripeWebhook ? ["content-type", "stripe-signature"] : ["cookie", "content-type"]) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }

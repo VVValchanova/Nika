@@ -52,6 +52,8 @@ class Order(Base):
     currency = mapped_column(String(3), nullable=False)
     status = mapped_column(String(16), nullable=False)
     paid_at = mapped_column(DateTime(timezone=True), nullable=False)
+    stripe_session_id = mapped_column(String(255), unique=True)
+    stripe_checkout_url = mapped_column(Text)
 
 
 class Ticket(Base):

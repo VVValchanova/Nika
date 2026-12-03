@@ -45,6 +45,12 @@ class Sales:
             select(Ticket).where(Ticket.order_id == order_id).order_by(Ticket.code)
         ).all()
 
+    def stripe_order(self, order_id, lock=False):
+        query = select(Order).where(Order.id == order_id, Order.stripe_session_id.is_not(None))
+        if lock:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        return self.db.scalar(query)
+
     def get(self, code, lock=False):
         query = select(Ticket, Order).join(Order).where(Ticket.code == code)
         if lock:
@@ -52,7 +58,9 @@ class Sales:
         return self.db.execute(query).one_or_none()
 
     def for_owner(self, owner_id, guest_digest):
-        query = select(Ticket, Order).join(Order).order_by(Ticket.travel_date.desc(), Order.paid_at.desc())
+        query = select(Ticket, Order).join(Order).where(Order.status == "paid").order_by(
+            Ticket.travel_date.desc(), Order.paid_at.desc()
+        )
         claims = []
         if owner_id is not None:
             claims.append(Order.owner_id == owner_id)

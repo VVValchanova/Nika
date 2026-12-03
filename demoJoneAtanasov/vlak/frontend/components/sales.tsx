@@ -48,7 +48,7 @@ function Checkout({ route, name, initialRoundTrip }: { route: Travel; name: stri
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const holds = useSeatHolds(route, klass, checkoutId, step === 1);
-  const payment = useResource<{ demo: boolean }>("/payment-mode");
+  const payment = useResource<{ demo: boolean; stripe: boolean }>("/payment-mode");
   const availability = useResource<Trip[]>("/trips?" + new URLSearchParams({ a, b, date }));
   const trip = review?.quote.trip ?? availability.value?.find(item => item.id === route.trip_id);
   const returnDate = returnDay ?? trip?.arrival_at.slice(0, 10) ?? "";
@@ -107,6 +107,14 @@ function Checkout({ route, name, initialRoundTrip }: { route: Travel; name: stri
     setError("");
     setBusy(true);
     try {
+      if (payment.value?.stripe) {
+        const order = await api<{ order_id: string; checkout_url: string; status: string }>(
+          "/payments/stripe", "POST", { ...review.form, request_id: review.id },
+        );
+        window.location.assign(order.status === "pending" ? order.checkout_url :
+          "/payment-status?" + new URLSearchParams({ order: order.order_id }));
+        return;
+      }
       const result = await api<{ tickets: Ticket[] }>("/tickets", "POST", { ...review.form, request_id: review.id });
       setTickets(result.tickets);
     } catch (error) {
@@ -206,12 +214,16 @@ function Checkout({ route, name, initialRoundTrip }: { route: Travel; name: stri
       </section> : <section className="panel form">
         <h2>Плащане</h2>
         {payment.error ? <Notice>{payment.error}</Notice> :
+          payment.value?.stripe ? <p>Плащането с карта се извършва в Stripe. Билетите ще се появят след потвърждение.</p> :
           payment.value?.demo ? <Notice>Тестово плащане. Няма да бъдат таксувани реални средства.</Notice> :
             payment.value ? <Notice>Плащането е недостъпно.</Notice> : <Loading/>}
         <div className="actions">
           <button className="secondary" disabled={disabled} onClick={() => { setError(""); setStep(2); }}>Назад</button>
           <button className="secondary" disabled={disabled} onClick={cancel}>Откажи покупката</button>
-          <button disabled={disabled || !payment.value?.demo} onClick={pay}><CreditCard size={19} aria-hidden="true"/>{busy ? "Издаване…" : "Плати тестово"}</button>
+          <button disabled={disabled || !(payment.value?.demo || payment.value?.stripe)} onClick={pay}>
+            <CreditCard size={19} aria-hidden="true"/>
+            {busy ? "Обработка…" : payment.value?.stripe ? "Плати с карта" : "Плати тестово"}
+          </button>
         </div>
       </section>}
       </motion.div>

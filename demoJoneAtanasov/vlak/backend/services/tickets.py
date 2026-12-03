@@ -102,9 +102,11 @@ def window(item):
     )
 
 
-def buy(db, request, owner_id, demo_enabled, scope=None, return_scope=None):
-    if not demo_enabled:
+def buy(db, request, owner_id, demo_enabled, scope=None, return_scope=None, start_payment=None):
+    if not demo_enabled and not start_payment:
         raise HTTPException(503, "Няма конфигуриран доставчик на плащания.")
+    if start_payment and (owner_id is None or request.request_id is None or request.passengers is None):
+        raise HTTPException(422, "Плащането през Stripe изисква акаунт и валидна поръчка.")
     claim = guest_claim(request.owner) if owner_id is None else None
     if owner_id is None and not claim:
         raise HTTPException(401, "Влезте в акаунта си.")
@@ -123,12 +125,19 @@ def buy(db, request, owner_id, demo_enabled, scope=None, return_scope=None):
         ensure_ascii=False,
     ))
 
+    def purchase_result(order):
+        if start_payment:
+            return {"order_id": order.id, "checkout_url": order.stripe_checkout_url, "status": order.status}
+        return [present(ticket, order) for ticket in sales.order_tickets(order.id)]
+
     def existing():
         order = sales.order_for_request(owner_id, request_id) if request_id else None
-        if order and order.request_hash != request_hash:
+        if order and (order.request_hash != request_hash or bool(order.stripe_session_id) != bool(start_payment)):
             raise HTTPException(409, "Тази заявка вече е използвана за друга покупка.")
-        return [present(ticket, order) for ticket in sales.order_tickets(order.id)] if order else None
+        return purchase_result(order) if order else None
 
+    if start_payment:
+        seat_allocations.lock_checkout(db, f"payment:{owner_id}:{request_id}")
     scopes = sorted({item for item in (scope, return_scope) if item})
     for key, _ in scopes:
         seat_allocations.lock_checkout(db, key)
@@ -144,7 +153,7 @@ def buy(db, request, owner_id, demo_enabled, scope=None, return_scope=None):
     order = Order(
         id=str(uuid4()), owner_id=owner_id, guest_digest=claim, request_id=request_id,
         request_hash=request_hash, amount=sum(price for _, _, price, _ in priced) * len(names),
-        currency=EUR, status="paid", paid_at=now(),
+        currency=EUR, status="pending" if start_payment else "paid", paid_at=now(),
     )
     try:
         db.add(order)
@@ -155,7 +164,7 @@ def buy(db, request, owner_id, demo_enabled, scope=None, return_scope=None):
             issued = [Ticket(
                 code=token_urlsafe(24), order_id=order.id, name=name, journey=trip,
                 travel_date=choice.date, klass=choice.klass, seat=seats.label(selection), price=price,
-                status="valid", valid_from=window(first)[0], valid_until=window(last)[1],
+                status="pending" if start_payment else "valid", valid_from=window(first)[0], valid_until=window(last)[1],
             ) for name, selection in zip(names, choice.seats or [None] * len(names))]
             db.add_all(issued)
             db.flush()
@@ -164,13 +173,15 @@ def buy(db, request, owner_id, demo_enabled, scope=None, return_scope=None):
         db.flush()
         for owner in scopes:
             seat_allocations.release(db, owner)
+        if start_payment:
+            order.stripe_session_id, order.stripe_checkout_url = start_payment(order, tickets)
         db.commit()
     except IntegrityError:
         db.rollback()
         if previous := existing():
             return previous
         raise
-    return [present(ticket, order) for ticket in sorted(tickets, key=lambda ticket: ticket.code)]
+    return purchase_result(order)
 
 
 def personal(db, owner_id, guest):
@@ -189,6 +200,8 @@ def refund(db, code, owner_id, guest):
     guest_matches = guest and guest_claim(guest) == order.guest_digest
     if not owner_matches and not guest_matches:
         raise HTTPException(404, "Билетът не съществува.")
+    if order.stripe_session_id:
+        raise HTTPException(409, "За възстановяване на плащане през Stripe се свържи с поддръжката.")
     if ticket.status != "valid" or Sales(db).uses(code):
         raise HTTPException(409, "Билетът вече е използван или върнат.")
     if ticket.seat != "Свободно":
