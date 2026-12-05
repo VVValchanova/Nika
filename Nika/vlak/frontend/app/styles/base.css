@@ -14,7 +14,7 @@ body {
   font-size: var(--body);
   line-height: 1.6;
   /* Standard Cyrillic shapes for UI and body text (legible at 15–17 px for every reader);
-     Bulgarian forms are reserved for display type, see .display-bg and WHY_WE_CHOSE.md. */
+     Bulgarian forms are reserved for display type. See .display-bg. */
   font-feature-settings: "locl" 0;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
