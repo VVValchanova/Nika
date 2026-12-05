@@ -1,33 +1,68 @@
-# Nika
+<p align="center">
+  <img src="Nika/vlak/frontend/public/icon-192.png" width="72" height="72" alt="Лого на Nika">
+</p>
 
-Приложение за железопътни разписания, електронни билети, проверка на QR кодове и информация за пътниците. Интерфейсът е на български.
+<h1 align="center">Nika</h1>
+
+<p align="center">Демонстрационно приложение за железопътни пътувания в България.<br>Намери влак, избери място и покажи билета си от телефона.</p>
+
+<p align="center">
+  <a href="#локално-стартиране">Стартиране</a> ·
+  <a href="#демо-на-билет-и-qr-проверка">Демо</a> ·
+  <a href="#архитектура-и-проверки">Разработка</a> ·
+  <a href="#лицензи">Лицензи</a>
+</p>
+
+<p align="center">
+  <img src="Nika/vlak/frontend/public/og.png" width="640" alt="Следваща спирка: навсякъде. Стилизирана линия на маршрут.">
+</p>
+
+| Функция | Какво можеш да направиш |
+| --- | --- |
+| Планирай пътуване | Търси по гари и дата. Виж маршрута и демонстрационните позиции на влаковете на картата. |
+| Купи билет | Избери еднопосочно или двупосочно пътуване, клас, вагон и място. Пробвай покупка в тестов режим. |
+| Провери билет | Отвори QR кода в „Моите билети“. Кондукторът може да го сканира или да въведе кода ръчно. |
+| Управлявай съдържанието | Администраторът редактира линии и статии и обработва сигнали. |
+
+Интерфейсът е на български. Разписанията и симулираните позиции са за демонстрация.
 
 ## Локално стартиране
 
-Необходим е Docker с Compose. От корена на репото:
+Необходим е **Docker с Compose**. На Windows първо стартирайте Docker Desktop.
 
-```bash
-cp .env.example .env
-```
+1. От корена на репото създайте `.env` само ако файлът още липсва. В PowerShell използвайте `Copy-Item .env.example .env`, а в Bash — `cp .env.example .env`.
+2. Задайте локална парола в `POSTGRES_PASSWORD` в `.env`.
+3. Стартирайте услугите.
 
-В PowerShell командата е `Copy-Item .env.example .env`. Задайте локална парола в `POSTGRES_PASSWORD` в копирания файл.
-
-```bash
+```shell
 docker compose up -d --build --wait
 docker compose ps
 ```
 
-- Приложение: http://localhost:3000
-- OpenAPI: http://127.0.0.1:8000/docs
-- При зает порт задайте `FRONTEND_PORT` или `BACKEND_PORT` в `.env`.
+| Услуга | Адрес по подразбиране | Настройка в `.env` |
+| --- | --- | --- |
+| Nika | [localhost:3000](http://localhost:3000) | `FRONTEND_PORT` |
+| OpenAPI | [127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) | `BACKEND_PORT` |
 
-Compose изчаква PostgreSQL, изпълнява `alembic upgrade head` и добавя демо разписания и статии. Инициализацията запазва локалните редакции. Данните се пазят във volume `postgres`. Архивирайте го преди промени в базата. Приложението използва PostgreSQL.
+При стартиране Compose изчаква PostgreSQL, прилага миграциите и зарежда демо разписания и статии. Данните се пазят в Docker тома `postgres`. Спрете услугите с `docker compose stop`.
 
-За промени във frontend-а стартирайте `npm ci` и `npm run dev` от `Nika/vlak/frontend`. Backend-ът може да остане в Compose. Задайте `BACKEND_URL` за Next.js, ако API е на различен порт. Клиентските заявки минават през Next.js на същия origin.
+## Акаунти и права
+
+Пътникът се регистрира от интерфейса. За демо акаунти на кондуктор и администратор изпълнете командите от корена на репото. Въведете различна парола от поне 12 знака за всеки акаунт.
+
+```shell
+docker compose exec backend python -m data.seed --create-user conductor --email conductor@example.com --name "Demo Conductor"
+docker compose exec backend python -m data.seed --create-user admin --email admin@example.com --name "Demo Administrator"
+```
+
+Кондукторът и администраторът имат достъп до „Сканиране“. Разписанията се повтарят ежедневно по часовата зона `Europe/Sofia`.
 
 ## Демо на места от лаптоп и телефон
 
-Свържете двете устройства към една доверена Wi‑Fi мрежа. За локалното HTTP демо задайте `SECURE_COOKIES=false` и `DEMO_PAYMENTS=true` в средата на Compose и стартирайте една инстанция от корена на репото.
+<details>
+<summary>Настройка на локалната мрежа и стъпки за проверка</summary>
+
+Свържете двете устройства към една доверена Wi‑Fi мрежа. За локалното HTTP демо задайте `SECURE_COOKIES=false`, `DEMO_PAYMENTS=true` и `FRONTEND_PORT=13000` в `.env`. Ако вече сте стартирали услугите без `-p`, спрете ги с `docker compose stop`, за да освободите портовете. Стартирайте демото от корена на репото.
 
 ```powershell
 docker compose -p nika-seat-demo up -d --build --wait
@@ -45,36 +80,31 @@ ipconfig
 
 При блокиран LAN достъп проверете дали телефонът е в същата мрежа и дали рутерът допуска връзки между клиенти. Ако Windows отчита доверената мрежа като **Public**, задайте **Private** в свойствата на Wi‑Fi връзката. Ако е необходимо правило в Windows Defender Firewall, разрешете входящ **TCP 13000** (или текущия `FRONTEND_PORT`) само за профил **Private**, от **Local subnet**. За камера и инсталация на телефон използвайте доверен HTTPS адрес и `SECURE_COOKIES=true` според указанията по-долу.
 
-## Акаунти и права
-
-Пътник се регистрира от интерфейса. За локални ролеви акаунти изпълнете командите и въведете различна парола от поне 12 знака при поканата.
-
-```bash
-docker compose exec backend python -m data.seed --create-user passenger --email passenger@example.com --name "Demo Passenger"
-docker compose exec backend python -m data.seed --create-user conductor --email conductor@example.com --name "Demo Conductor"
-docker compose exec backend python -m data.seed --create-user admin --email admin@example.com --name "Demo Administrator"
-```
-
-Кондукторът и администраторът имат достъп до скенера. Администраторът може да добавя и редактира линии и статии, да деактивира линии и да променя статуса на сигналите. Разписанията се повтарят ежедневно и се показват по часовата зона Europe/Sofia.
+</details>
 
 ## Настройка на Stripe Checkout
 
+<details>
+<summary>Тестово картово плащане и webhook</summary>
+
 Плащането с карта се извършва на страницата на Stripe. Настройте `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` и `PUBLIC_APP_URL` в локалния `.env` и задайте `DEMO_PAYMENTS=false`. За първа проверка използвайте тестов Stripe акаунт и тестов ключ с префикс `sk_test_`. Не записвайте ключовете в Git.
 
-За локален тест стартирайте Stripe CLI и използвайте показания от него `whsec_…` в `STRIPE_WEBHOOK_SECRET`. Задайте `PUBLIC_APP_URL` на frontend адреса, например `http://localhost:13000`, и обновете контейнерите.
+За локален тест стартирайте Stripe CLI и използвайте показания от него `whsec_…` в `STRIPE_WEBHOOK_SECRET`. Задайте `PUBLIC_APP_URL` на адреса на Nika. Примерът е с порт 3000. Ако сте променили `FRONTEND_PORT`, ползвайте същия порт и за webhook адреса.
 
 ```powershell
 stripe login
-stripe listen --events checkout.session.completed,checkout.session.expired --forward-to http://localhost:13000/api/payments/stripe/webhook
+stripe listen --events checkout.session.completed,checkout.session.expired --forward-to http://localhost:3000/api/payments/stripe/webhook
 ```
 
 ```powershell
-docker compose -p nika-seat-demo up -d --build --wait
+docker compose up -d --build --wait
 ```
 
 При хоствано приложение задайте действителния HTTPS адрес като `PUBLIC_APP_URL`, включете `SECURE_COOKIES=true` и регистрирайте `/api/payments/stripe/webhook` за същите събития в Stripe Dashboard. Използвайте подписващия ключ за този endpoint. За тестови карти вижте [официалните Stripe тестови данни](https://docs.stripe.com/testing).
 
 Stripe потвърждава сумата и валутата преди активиране на билетите. Местата се пазят до плащане, прекратяване или изтичане на сесията след 31 минути. За Stripe избирайте курс с поне 32 минути до тръгване. Ако известие се забави, „Провери отново“ проверява поръчката директно в Stripe. Възстановяването на Stripe плащания се обработва от поддръжката.
+
+</details>
 
 ## Демо на билет и QR проверка
 
@@ -89,7 +119,7 @@ Stripe потвърждава сумата и валутата преди акт
 
 Билетът може да се провери от 30 минути преди тръгване до два часа след пристигане за съответния сегмент, с отчитане на заложеното демонстрационно закъснение. Потвърждението записва кондуктора и часа. Проверката изисква интернет връзка към сървъра.
 
-`DEMO_PAYMENTS=true` активира симулирано плащане без платежни данни. `DEMO_PAYMENTS=false` изключва покупката, докато няма интегриран доставчик. Разписанията и позициите са демонстрационни. Помощникът запазва локалните си отговори и може да ползва Anthropic при предоставен `ANTHROPIC_API_KEY` в средата на backend-а.
+`DEMO_PAYMENTS=true` активира симулирано плащане без платежни данни. При `DEMO_PAYMENTS=false` покупките минават през Stripe, ако е настроен. Помощникът отговаря с локални правила и може да ползва Anthropic при предоставен `ANTHROPIC_API_KEY` в средата на backend-а.
 
 Разписанието, покупката и билетите показват суми в евро. Тарифите са преобразувани по фиксирания курс 1 евро = 1,95583 лв. с точност до евроцент. Историята показва равностойността в евро на старите билети, като базата пази първоначално платените суми и валута.
 
@@ -103,17 +133,27 @@ Stripe потвърждава сумата и валутата преди акт
 
 ## Архитектура и проверки
 
-| Слой | Код |
+| Слой | Технологии и код |
 | --- | --- |
-| Presentation | `frontend/app`, `frontend/components`, `backend/presentation` |
-| Business logic | `backend/services` |
-| Data access | `backend/data`, `backend/migrations` |
+| Интерфейс | Next.js, React и MapLibre · [frontend](Nika/vlak/frontend) |
+| API и услуги | FastAPI · [API маршрути](Nika/vlak/backend/presentation) и [услуги](Nika/vlak/backend/services) |
+| Данни | PostgreSQL и Alembic · [модели и достъп до данни](Nika/vlak/backend/data) и [миграции](Nika/vlak/backend/migrations) |
+
+За разработка на интерфейса стартирайте `npm ci` и `npm run dev` от `Nika/vlak/frontend`. Спрете контейнера `frontend`, ако заема порта на dev сървъра. Оставете `db` и `backend` в Compose. Ако API е на различен порт от 8000, задайте `BACKEND_URL` в средата на Next.js.
+
+<details>
+<summary>Резервации, транзакции и API съвместимост</summary>
+
 
 FastAPI routers валидират входа и делегират към услугите. Репозиториите изпълняват заявките към PostgreSQL. Покупката и потвърждението на използване са транзакционни. Записът за използване има уникален ключ за билет и курс, а потвърждението заключва билета в PostgreSQL.
 
 Временните задържания и платените места споделят уникалния ключ за курс с дата, последователен участък и място. Checkout е обвързан с потребител и сесията му за вход. Покупката преобразува валидните задържания в резервации в същата транзакция, в която издава билетите.
 
 Съществуващите публични адреси за гари, линии, директни маршрути, позиции и помощник остават достъпни. Старият формат за покупка допуска UUIDv4 като ключ за гост. Връщането изисква удостоверен собственик или същия ключ за гост чрез `owner`. Интерфейсът работи с акаунт и HttpOnly сесия.
+
+</details>
+
+### Тестове
 
 ```bash
 docker compose exec -T backend pip install -r requirements-dev.txt
@@ -130,6 +170,8 @@ npx playwright install chromium
 npm test
 ```
 
-Изпълнявайте интеграционните тестове срещу локална тестова база. За Playwright настройте `NIKA_TEST_ADMIN_EMAIL`, `NIKA_TEST_ADMIN_PASSWORD`, `NIKA_TEST_CONDUCTOR_EMAIL` и `NIKA_TEST_CONDUCTOR_PASSWORD` с ролевите акаунти. Задайте `NIKA_TEST_BASE_URL`, ако ползвате различен frontend адрес. Офлайн тестът очаква production build. GitHub Actions създава временни ролеви акаунти и изпълнява проверките автоматично.
+Изпълнявайте интеграционните тестове срещу локална тестова база. За Playwright настройте `NIKA_TEST_ADMIN_EMAIL`, `NIKA_TEST_ADMIN_PASSWORD`, `NIKA_TEST_CONDUCTOR_EMAIL` и `NIKA_TEST_CONDUCTOR_PASSWORD` с ролевите акаунти. Задайте `NIKA_TEST_BASE_URL`, ако ползвате различен frontend адрес. Офлайн тестът очаква production build. [GitHub Actions](.github/workflows/checks.yml) създава временни ролеви акаунти и изпълнява проверките автоматично.
 
-Снимката на началния екран е генерирана илюстрация на железопътна гара.
+## Лицензи
+
+Кодът на Nika е под [GNU GPL v2.0](LICENSE). Зависимостите и източниците за картата са описани в [лицензите на трети страни](THIRD_PARTY_LICENSES.md). Снимката на началния екран е генерирана илюстрация на железопътна гара.
